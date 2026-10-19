@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { ArrowLeft, Compass, Users, Maximize2, ChevronLeft, ChevronRight, X, Home, MapPin, FileText, Sun, UtensilsCrossed, BedDouble, CheckCircle2, AlertCircle, Plus, Trash2, ArrowRight, ShieldCheck, Loader2, ExternalLink, Download, Clock } from 'lucide-react';
+import { ArrowLeft, Compass, Users, Maximize2, ChevronLeft, ChevronRight, X, Home, MapPin, FileText, Sun, UtensilsCrossed, BedDouble, CheckCircle2, AlertCircle, Plus, Trash2, ArrowRight, ShieldCheck, Loader2, ExternalLink, Download, Clock, Info } from 'lucide-react';
 import { useLodge } from '../hooks/useLodge';
 import { useCatalogServices } from '../hooks/useCatalogServices';
 import { useSiteContent } from '../hooks/useSiteContent';
@@ -68,7 +68,15 @@ export const LodgePage: React.FC<LodgePageProps> = ({ onNavigate }) => {
   const [selectedExcursions, setSelectedExcursions] = useState<Array<{ service: CatalogService; date: string; pax: number }>>([]);
   
   const [bookingLoading, setBookingLoading] = useState(false);
-  const [bookingSuccess, setBookingSuccess] = useState<{ code: string; deposit: number; total: number; roomName: string; excursionsTotal: number } | null>(null);
+  const [bookingSuccess, setBookingSuccess] = useState<{
+    code: string;
+    deposit: number;
+    total: number;
+    subtotal?: number;
+    iva?: number;
+    roomName: string;
+    excursionsTotal: number;
+  } | null>(null);
   const [bookingError, setBookingError] = useState<string | null>(null);
   const [acceptPolicies, setAcceptPolicies] = useState(false);
   const [showPoliciesModal, setShowPoliciesModal] = useState(false);
@@ -1277,10 +1285,22 @@ export const LodgePage: React.FC<LodgePageProps> = ({ onNavigate }) => {
                     <span>Habitación Asignada:</span>
                     <strong className="text-[#0B192C]">{bookingSuccess.roomName}</strong>
                   </div>
+                  {bookingSuccess.subtotal != null && (
+                    <div className="flex justify-between text-slate-600">
+                      <span>Subtotal (Neto):</span>
+                      <span className="font-mono">${bookingSuccess.subtotal.toLocaleString('es-CL')} CLP</span>
+                    </div>
+                  )}
                   {bookingSuccess.excursionsTotal > 0 && (
                     <div className="flex justify-between text-amber-700">
                       <span>Excursiones Adicionales:</span>
                       <strong>+${bookingSuccess.excursionsTotal.toLocaleString('es-CL')} CLP</strong>
+                    </div>
+                  )}
+                  {bookingSuccess.iva != null && (
+                    <div className="flex justify-between text-slate-600">
+                      <span>IVA / VAT (19%):</span>
+                      <span className="font-mono">${bookingSuccess.iva.toLocaleString('es-CL')} CLP</span>
                     </div>
                   )}
                   <div className="flex justify-between pt-2 border-t border-slate-100 text-[#0B192C] font-bold">
@@ -1407,9 +1427,15 @@ export const LodgePage: React.FC<LodgePageProps> = ({ onNavigate }) => {
                       </div>
 
                       <div>
-                        <label className="text-[10px] uppercase font-bold text-slate-600 block mb-1.5">
-                          Selecciona tu Habitación en el Lodge
-                        </label>
+                        <div className="flex items-center flex-wrap gap-x-2.5 gap-y-1 mb-2">
+                          <label className="text-[10px] uppercase font-bold text-slate-600 block">
+                            {t('Selecciona tu Habitación en el Lodge', 'Select Your Room at the Lodge')}
+                          </label>
+                          <span className="inline-flex items-center gap-1.5 text-[10px] sm:text-[10.5px] text-slate-500 font-medium">
+                            <Info className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                            <span>{t('Tarifas sin impuestos. Estos se calculan al confirmar.', 'Rates without taxes. These are calculated at confirmation.')}</span>
+                          </span>
+                        </div>
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                           {rooms.map((r) => {
                             const isOversized = paxCount > (r.max_pax ?? 3);
@@ -1659,7 +1685,9 @@ export const LodgePage: React.FC<LodgePageProps> = ({ onNavigate }) => {
                       const nights = calculateStayNights(checkIn, checkOut);
                       const roomSubtotal = getRoomNightlyRate(room, paxCount) * nights;
                       const excursionsSubtotal = selectedExcursions.reduce((acc, it) => acc + it.service.price_clp * it.pax, 0);
-                      const grandTotal = roomSubtotal + excursionsSubtotal;
+                      const netTotal = roomSubtotal + excursionsSubtotal;
+                      const ivaAmount = Math.round(netTotal * 0.19);
+                      const grandTotal = netTotal + ivaAmount;
 
                       const excursionsNote = selectedExcursions.length > 0
                         ? `\nExcursiones seleccionadas: ` + selectedExcursions.map(e => `${e.service.name} (${e.date}, ${e.pax} pax)`).join(', ')
@@ -1684,6 +1712,8 @@ export const LodgePage: React.FC<LodgePageProps> = ({ onNavigate }) => {
                           code: res.bookingCode,
                           deposit: Math.round(grandTotal * 0.5),
                           total: grandTotal,
+                          subtotal: netTotal,
+                          iva: ivaAmount,
                           roomName: room?.room_name || 'Habitación Lodge',
                           excursionsTotal: excursionsSubtotal,
                         });
@@ -1762,13 +1792,17 @@ export const LodgePage: React.FC<LodgePageProps> = ({ onNavigate }) => {
 
                     {/* Cost Breakdown */}
                     <div className="bg-[#F8FAFC] p-4 rounded-xl border border-slate-200 space-y-2 text-slate-700">
-                      <span className="text-[10px] font-bold uppercase text-slate-500 block">Desglose de la Inversión</span>
+                      <span className="text-[10px] font-bold uppercase text-slate-500 block">
+                        {t('Desglose de la Inversión', 'Investment Breakdown')}
+                      </span>
                       {(() => {
                         const room = rooms.find((r) => r.id === selectedRoomId);
                         const nights = calculateStayNights(checkIn, checkOut);
                         const roomSubtotal = getRoomNightlyRate(room, paxCount) * nights;
                         const excursionsSubtotal = selectedExcursions.reduce((acc, it) => acc + it.service.price_clp * it.pax, 0);
-                        const grandTotal = roomSubtotal + excursionsSubtotal;
+                        const netTotal = roomSubtotal + excursionsSubtotal;
+                        const ivaAmount = Math.round(netTotal * 0.19);
+                        const grandTotal = netTotal + ivaAmount;
 
                         return (
                           <>
@@ -1782,6 +1816,10 @@ export const LodgePage: React.FC<LodgePageProps> = ({ onNavigate }) => {
                                 <span className="font-mono">${(ex.service.price_clp * ex.pax).toLocaleString('es-CL')} CLP</span>
                               </div>
                             ))}
+                            <div className="flex justify-between text-xs text-slate-600 pt-0.5">
+                              <span>IVA / VAT (19%):</span>
+                              <span className="font-mono font-medium text-slate-700">${ivaAmount.toLocaleString('es-CL')} CLP</span>
+                            </div>
                             <div className="flex justify-between pt-2 border-t border-slate-200 font-bold text-[#0B192C] text-sm">
                               <span>Total General:</span>
                               <span className="text-[#0B192C] font-mono text-base font-bold">${grandTotal.toLocaleString('es-CL')} CLP</span>
