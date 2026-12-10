@@ -92,9 +92,23 @@ export function App() {
     }
   }, []);
 
+  const getCleanRouteHash = () => {
+    const rawHash = window.location.hash.replace('#', '');
+    if (
+      !rawHash ||
+      rawHash.includes('access_token=') ||
+      rawHash.includes('refresh_token=') ||
+      rawHash.includes('type=recovery') ||
+      rawHash.includes('error=')
+    ) {
+      return '';
+    }
+    return rawHash;
+  };
+
   // Determine initial path from URL pathname or hash (supporting clean SEO URLs and legacy hash links)
   const [currentPath, setCurrentPath] = useState<string>(() => {
-    const hash = window.location.hash.replace('#', '');
+    const hash = getCleanRouteHash();
     if (hash && hash !== '' && hash !== '/welcome' && hash !== '/intro') {
       return hash === '/flota' ? '/' : hash;
     }
@@ -106,7 +120,7 @@ export function App() {
   });
 
   const [showSplash, setShowSplash] = useState<boolean>(() => {
-    const hash = window.location.hash.replace('#', '');
+    const hash = getCleanRouteHash();
     const pathname = window.location.pathname;
     if (hash && hash !== '/welcome' && hash !== '/intro') {
       return false;
@@ -120,7 +134,7 @@ export function App() {
   // Synchronize path with URL pathname & hash for seamless browser navigation & SEO indexing
   useEffect(() => {
     const handleLocationChange = () => {
-      const hash = window.location.hash.replace('#', '');
+      const hash = getCleanRouteHash();
       const pathname = window.location.pathname;
 
       let target = '/welcome';

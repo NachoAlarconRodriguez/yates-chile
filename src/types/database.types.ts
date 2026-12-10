@@ -533,12 +533,108 @@ export interface Database {
         };
         Relationships: [];
       };
+      admin_users: {
+        Row: {
+          email: string;
+          full_name: string | null;
+          role: 'superadmin' | 'admin';
+          is_active: boolean;
+          created_at: string;
+        };
+        Insert: {
+          email: string;
+          full_name?: string | null;
+          role?: 'superadmin' | 'admin';
+          is_active?: boolean;
+          created_at?: string;
+        };
+        Update: {
+          email?: string;
+          full_name?: string | null;
+          role?: 'superadmin' | 'admin';
+          is_active?: boolean;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
     };
     Views: {
       [_ in never]: never;
     };
     Functions: {
-      [_ in never]: never;
+      is_admin: {
+        Args: Record<PropertyKey, never>;
+        Returns: boolean;
+      };
+      get_public_lodge_availability: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          id: string;
+          room_id: string | null;
+          check_in: string;
+          check_out: string;
+          status: string;
+        }[];
+      };
+      get_public_expedition_booking_counts: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          id: string;
+          departure_id: string | null;
+          pax_count: number;
+          status: string;
+        }[];
+      };
+      create_public_lodge_booking: {
+        Args: {
+          p_booking_code: string;
+          p_room_id: string;
+          p_guest_name: string;
+          p_guest_email: string;
+          p_guest_phone: string;
+          p_guest_rut_passport?: string | null;
+          p_check_in: string;
+          p_check_out: string;
+          p_pax_count?: number;
+          p_total_amount?: number;
+          p_notes?: string | null;
+        };
+        Returns: Json;
+      };
+      create_public_expedition_booking: {
+        Args: {
+          p_booking_code: string;
+          p_departure_id?: string | null;
+          p_route_id?: string;
+          p_vessel_id?: string;
+          p_guest_name: string;
+          p_guest_email: string;
+          p_guest_phone: string;
+          p_guest_rut_passport?: string | null;
+          p_booking_type?: string;
+          p_pax_count?: number;
+          p_total_amount?: number;
+          p_dietary_medical_notes?: string | null;
+          p_passengers?: Json;
+        };
+        Returns: Json;
+      };
+      create_public_waitlist_entry: {
+        Args: {
+          p_id: string;
+          p_departure_id: string;
+          p_departure_name: string;
+          p_departure_dates: string;
+          p_vessel_id?: string | null;
+          p_vessel_name?: string | null;
+          p_full_name: string;
+          p_phone: string;
+          p_email: string;
+          p_pax_count?: number;
+          p_notes?: string;
+        };
+        Returns: Json;
+      };
     };
     Enums: {
       [_ in never]: never;

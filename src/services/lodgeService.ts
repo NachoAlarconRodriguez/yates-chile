@@ -1,4 +1,4 @@
-import { supabase } from '../lib/supabase';
+import { supabase, isAuthenticatedAdminSession } from '../lib/supabase';
 import type { Database } from '../types/database.types';
 
 export type LodgeRoom = Database['public']['Tables']['lodge_rooms']['Row'] & {
@@ -384,6 +384,35 @@ export const lodgeService = {
   async getBookingsAndBlocks(): Promise<LodgeBooking[]> {
     const local = getCachedBookings();
     try {
+      const isAdmin = await isAuthenticatedAdminSession();
+
+      if (!isAdmin) {
+        const { data: availData, error: rpcErr } = await supabase.rpc('get_public_lodge_availability');
+        if (!rpcErr && Array.isArray(availData)) {
+          const nowIso = new Date().toISOString();
+          return availData.map((row) => ({
+            id: row.id,
+            booking_code: '',
+            room_id: row.room_id,
+            guest_name: '',
+            guest_email: '',
+            guest_phone: '',
+            guest_rut_passport: null,
+            check_in: row.check_in,
+            check_out: row.check_out,
+            pax_count: 1,
+            channel_source: row.status === 'blocked' ? 'maintenance' : 'web_direct',
+            status: row.status as LodgeBooking['status'],
+            total_amount: 0,
+            discount_amount: 0,
+            discount_reason: null,
+            notes: null,
+            created_at: nowIso,
+            updated_at: nowIso,
+          }));
+        }
+      }
+
       const { data, error } = await supabase
         .from('lodge_bookings')
         .select('*')
@@ -462,6 +491,44 @@ export const lodgeService = {
         created_at: new Date().toISOString(),
         updated_at: new Date().toISOString(),
       };
+
+      const isAdmin = await isAuthenticatedAdminSession();
+
+      // Para visitantes públicos (sin sesión admin), usar RPC SECURITY DEFINER atómica
+      if (!isAdmin) {
+        try {
+          const { data: rpcRes, error: rpcErr } = await supabase.rpc('create_public_lodge_booking', {
+            p_booking_code: bookingCode,
+            p_room_id: params.roomId,
+            p_guest_name: params.guestName,
+            p_guest_email: params.guestEmail,
+            p_guest_phone: params.guestPhone,
+            p_guest_rut_passport: params.guestRutPassport || null,
+            p_check_in: params.checkIn,
+            p_check_out: params.checkOut,
+            p_pax_count: params.paxCount,
+            p_total_amount: params.totalAmount,
+            p_notes: params.notes || null,
+          });
+          if (!rpcErr && rpcRes && typeof rpcRes === 'object') {
+            const payload = rpcRes as { success?: boolean; booking_id?: string; booking_code?: string; error?: string };
+            if (payload.success) {
+              const cached = getCachedBookings();
+              saveCachedBookings([...cached, { ...newBooking, id: payload.booking_id || newId }]);
+              return {
+                success: true,
+                bookingCode: payload.booking_code || bookingCode,
+                bookingId: payload.booking_id || newId,
+              };
+            }
+            if (payload.error) {
+              return { success: false, error: payload.error };
+            }
+          }
+        } catch {
+          // Fallback to direct insert if RPC is not installed yet
+        }
+      }
 
       // Update local storage cache
       const cached = getCachedBookings();

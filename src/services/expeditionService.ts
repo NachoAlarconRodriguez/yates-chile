@@ -1,4 +1,4 @@
-import { supabase, supabaseAdmin } from '../lib/supabase';
+import { supabase, isAuthenticatedAdminSession } from '../lib/supabase';
 import type { Database } from '../types/database.types';
 import { EXPEDITION_ROUTES, FLEET_DATA } from '../lib/constants';
 import { normalizeExternalMediaUrl } from './cmsService';
@@ -793,10 +793,17 @@ export const expeditionService = {
         .select('*, route:expedition_routes(*), vessel:vessels(*)')
         .order('departure_date', { ascending: true });
 
-      const { data: allBookingsData } = await supabase
-        .from('expedition_bookings')
-        .select('id, departure_id, pax_count, status')
-        .neq('status', 'cancelled');
+      let allBookingsData: Array<{ id: string; departure_id: string | null; pax_count: number; status: string }> = [];
+      const { data: rpcCounts, error: rpcCountsErr } = await supabase.rpc('get_public_expedition_booking_counts');
+      if (!rpcCountsErr && Array.isArray(rpcCounts)) {
+        allBookingsData = rpcCounts;
+      } else {
+        const { data: fallbackBookings } = await supabase
+          .from('expedition_bookings')
+          .select('id, departure_id, pax_count, status')
+          .neq('status', 'cancelled');
+        allBookingsData = fallbackBookings || [];
+      }
 
       let localBookings: any[] = [];
       try {
@@ -1007,10 +1014,17 @@ export const expeditionService = {
         .gte('return_date', todayIso)
         .order('departure_date', { ascending: true });
 
-      const { data: allBookingsData } = await supabase
-        .from('expedition_bookings')
-        .select('id, departure_id, pax_count, status')
-        .neq('status', 'cancelled');
+      let allBookingsData: Array<{ id: string; departure_id: string | null; pax_count: number; status: string }> = [];
+      const { data: rpcCounts, error: rpcCountsErr } = await supabase.rpc('get_public_expedition_booking_counts');
+      if (!rpcCountsErr && Array.isArray(rpcCounts)) {
+        allBookingsData = rpcCounts;
+      } else {
+        const { data: fallbackBookings } = await supabase
+          .from('expedition_bookings')
+          .select('id, departure_id, pax_count, status')
+          .neq('status', 'cancelled');
+        allBookingsData = fallbackBookings || [];
+      }
 
       let localBookings: any[] = [];
       try {
@@ -1412,6 +1426,41 @@ export const expeditionService = {
         : 'vegvisir';
 
       // 1. Try Supabase first
+      let createdViaPublicRpc = false;
+      const isAdmin = await isAuthenticatedAdminSession();
+
+      if (!isAdmin) {
+        try {
+          const { data: rpcRes, error: rpcErr } = await supabase.rpc('create_public_expedition_booking', {
+            p_booking_code: bookingCode,
+            p_departure_id: validDepartureId,
+            p_route_id: validRouteId,
+            p_vessel_id: validVesselId,
+            p_guest_name: params.guestName,
+            p_guest_email: params.guestEmail,
+            p_guest_phone: params.guestPhone,
+            p_guest_rut_passport: params.guestRutPassport || null,
+            p_booking_type: params.bookingType,
+            p_pax_count: params.paxCount,
+            p_total_amount: params.totalAmount,
+            p_dietary_medical_notes: params.dietaryMedicalNotes || null,
+            p_passengers: (params.passengers || []) as any,
+          });
+          if (!rpcErr && rpcRes && typeof rpcRes === 'object') {
+            const payload = rpcRes as { success?: boolean; booking_id?: string; error?: string };
+            if (payload.success) {
+              createdId = payload.booking_id || createdId;
+              createdViaPublicRpc = true;
+            } else if (payload.error) {
+              return { success: false, error: payload.error };
+            }
+          }
+        } catch (rpcErr) {
+          console.warn('Public expedition booking RPC fallback triggered:', rpcErr);
+        }
+      }
+
+      if (!createdViaPublicRpc) {
       try {
         const { data: booking, error: bookErr } = await supabase
           .from('expedition_bookings')
@@ -1532,6 +1581,7 @@ export const expeditionService = {
         }
       } catch (sbErr) {
         console.warn('Supabase booking insert notice:', sbErr);
+      }
       }
 
       // 2. Deduct spots in local storage departures ONLY if confirmed with payment
@@ -1749,7 +1799,7 @@ export const expeditionService = {
 
       // Try Supabase insert
       try {
-        const client = supabaseAdmin || supabase;
+        const client = supabase;
         if (params.routeId) {
           // Ensure route exists in expedition_routes to satisfy foreign key constraint
           const { data: existingRoute } = await client
@@ -1796,7 +1846,7 @@ export const expeditionService = {
 
       // Persist metadata to Supabase site_content table
       try {
-        const client = supabaseAdmin || supabase;
+        const client = supabase;
         await client
           .from('site_content')
           .upsert({
@@ -1918,7 +1968,7 @@ export const expeditionService = {
 
       // Update Supabase
       try {
-        const client = supabaseAdmin || supabase;
+        const client = supabase;
         if (params.routeId) {
           // Ensure route exists in expedition_routes to satisfy foreign key constraint
           const { data: existingRoute } = await client
@@ -2246,7 +2296,7 @@ export const expeditionService = {
 
       // 1. Intentar subida directa a Supabase Storage (bucket site-media)
       try {
-        const client = supabaseAdmin || supabase;
+        const client = supabase;
         const { data, error } = await client.storage
           .from('site-media')
           .upload(path, file, { contentType: 'application/pdf', upsert: true, cacheControl: '31536000' });
@@ -2765,7 +2815,7 @@ export const expeditionService = {
       } catch {}
 
       try {
-        await supabaseAdmin
+        await supabase
           .from('expedition_departures')
           .update({ is_featured: willBeFeatured } as any)
           .eq('id', departureId);

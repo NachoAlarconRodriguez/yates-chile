@@ -754,6 +754,8 @@ interface AdminPageProps {
 
 export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
+  const [isAuthChecking, setIsAuthChecking] = useState<boolean>(true);
+  const [isLoggingIn, setIsLoggingIn] = useState<boolean>(false);
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [loginError, setLoginError] = useState('');
@@ -810,11 +812,19 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
 
   const [waitlistStatusFilter, setWaitlistStatusFilter] = useState<'all' | 'waiting' | 'contacted' | 'promoted' | 'cancelled'>('all');
 
-  // Estados para Login y Recuperación de Contraseña
+  // Estados para Login y Recuperación de Contraseña (Supabase Auth)
   const [showPassword, setShowPassword] = useState(false);
   const [showForgotPasswordModal, setShowForgotPasswordModal] = useState(false);
   const [forgotEmail, setForgotEmail] = useState('');
   const [forgotSent, setForgotSent] = useState(false);
+  const [forgotLoading, setForgotLoading] = useState(false);
+  const [forgotError, setForgotError] = useState('');
+  const [isPasswordRecoveryMode, setIsPasswordRecoveryMode] = useState(false);
+  const [recoveryNewPassword, setRecoveryNewPassword] = useState('');
+  const [recoveryConfirmPassword, setRecoveryConfirmPassword] = useState('');
+  const [recoveryLoading, setRecoveryLoading] = useState(false);
+  const [recoveryError, setRecoveryError] = useState('');
+  const [recoverySuccess, setRecoverySuccess] = useState(false);
 
   // Hooks & Data
   const { rooms, bookings: lodgeBookings, refreshLodge, createBooking, updateBookingStatus, adminBlockRoom, deleteBookingOrBlock, isRoomBookedForRange, updateRoom } = useLodge();
@@ -1475,7 +1485,96 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
     setShowProfileModal(true);
   };
 
-  const handleSaveProfileAndSecurity = (e: React.FormEvent) => {
+  const verifyAndApplyAdminSession = useCallback(async (userEmail?: string | null): Promise<boolean> => {
+    if (!userEmail) {
+      setIsAuthenticated(false);
+      setIsAuthChecking(false);
+      return false;
+    }
+    try {
+      const { data: isAdminAllowed, error: rpcErr } = await supabase.rpc('is_admin');
+      if (rpcErr || !isAdminAllowed) {
+        await supabase.auth.signOut();
+        setIsAuthenticated(false);
+        setLoginError('Tu cuenta no tiene permisos de administrador autorizados.');
+        setIsAuthChecking(false);
+        return false;
+      }
+      setIsAuthenticated(true);
+      setLoginError('');
+      setAdminProfile((prev: any) => ({
+        ...prev,
+        email: userEmail,
+      }));
+      setIsAuthChecking(false);
+      return true;
+    } catch {
+      setIsAuthenticated(false);
+      setIsAuthChecking(false);
+      return false;
+    }
+  }, []);
+
+  useEffect(() => {
+    let isMounted = true;
+    const isRecoveryUrl = () => {
+      if (typeof window === 'undefined') return false;
+      const params = new URLSearchParams(window.location.search);
+      return params.get('recovery') === '1' || window.location.hash.includes('type=recovery');
+    };
+
+    const initSession = async () => {
+      try {
+        const { data } = await supabase.auth.getSession();
+        if (!isMounted) return;
+        if (data.session?.user?.email) {
+          if (isRecoveryUrl()) {
+            setIsPasswordRecoveryMode(true);
+            setRecoveryError('');
+            setRecoverySuccess(false);
+            setIsAuthChecking(false);
+            return;
+          }
+          await verifyAndApplyAdminSession(data.session.user.email);
+        } else {
+          setIsAuthenticated(false);
+          setIsAuthChecking(false);
+        }
+      } catch {
+        if (isMounted) {
+          setIsAuthenticated(false);
+          setIsAuthChecking(false);
+        }
+      }
+    };
+    void initSession();
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      if (!isMounted) return;
+      if (event === 'PASSWORD_RECOVERY' || (session?.user?.email && isRecoveryUrl() && (event === 'SIGNED_IN' || event === 'INITIAL_SESSION'))) {
+        setIsPasswordRecoveryMode(true);
+        setRecoveryError('');
+        setRecoverySuccess(false);
+        setIsAuthChecking(false);
+        return;
+      }
+      if (event === 'SIGNED_OUT' || !session?.user?.email) {
+        setIsAuthenticated(false);
+        setIsAuthChecking(false);
+        return;
+      }
+      if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED' || event === 'USER_UPDATED') {
+        void verifyAndApplyAdminSession(session.user.email);
+      }
+    });
+
+    return () => {
+      isMounted = false;
+      subscription.unsubscribe();
+    };
+  }, [verifyAndApplyAdminSession]);
+
+  const handleSaveProfileAndSecurity = async (e: React.FormEvent) => {
     e.preventDefault();
     setProfileModalMsg(null);
 
@@ -1485,28 +1584,44 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
       return;
     }
 
-    // Check if user is attempting to change password
+    // Check if user is attempting to change password via Supabase Auth
     const hasPasswordInput = passwordForm.currentPassword || passwordForm.newPassword || passwordForm.confirmPassword;
     if (hasPasswordInput) {
-      const currentStoredPass = localStorage.getItem('yates_admin_password') || 'yates2026';
       if (!passwordForm.currentPassword) {
         setProfileModalMsg({ type: 'error', text: 'Debe ingresar su contraseña actual para cambiarla.' });
         return;
       }
-      if (passwordForm.currentPassword !== currentStoredPass && passwordForm.currentPassword !== 'admin123') {
-        setProfileModalMsg({ type: 'error', text: 'La contraseña actual ingresada es incorrecta.' });
-        return;
-      }
-      if (passwordForm.newPassword.length < 6) {
-        setProfileModalMsg({ type: 'error', text: 'La nueva contraseña debe tener al menos 6 caracteres.' });
+      if (passwordForm.newPassword.length < 8) {
+        setProfileModalMsg({ type: 'error', text: 'La nueva contraseña debe tener al menos 8 caracteres.' });
         return;
       }
       if (passwordForm.newPassword !== passwordForm.confirmPassword) {
         setProfileModalMsg({ type: 'error', text: 'Las nuevas contraseñas no coinciden.' });
         return;
       }
-      // Save new password
-      localStorage.setItem('yates_admin_password', passwordForm.newPassword);
+
+      const activeEmail = (adminProfile.email || '').trim().toLowerCase();
+      if (!activeEmail) {
+        setProfileModalMsg({ type: 'error', text: 'No se encontró una sesión de administrador activa.' });
+        return;
+      }
+
+      const { error: reauthErr } = await supabase.auth.signInWithPassword({
+        email: activeEmail,
+        password: passwordForm.currentPassword,
+      });
+      if (reauthErr) {
+        setProfileModalMsg({ type: 'error', text: 'La contraseña actual ingresada es incorrecta.' });
+        return;
+      }
+
+      const { error: updateErr } = await supabase.auth.updateUser({
+        password: passwordForm.newPassword,
+      });
+      if (updateErr) {
+        setProfileModalMsg({ type: 'error', text: updateErr.message || 'No se pudo actualizar la contraseña.' });
+        return;
+      }
     }
 
     // Update profile
@@ -1514,10 +1629,11 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
       firstName: profileForm.firstName.trim(),
       lastName: profileForm.lastName.trim(),
       phone: profileForm.phone.trim(),
-      email: adminProfile.email || 'admin@yateschile.cl', // Non-modifiable
+      email: adminProfile.email,
     };
     setAdminProfile(updated);
     localStorage.setItem('yates_admin_profile', JSON.stringify(updated));
+    setPasswordForm({ currentPassword: '', newPassword: '', confirmPassword: '' });
 
     setProfileModalMsg({ type: 'success', text: '¡Perfil y credenciales actualizados correctamente!' });
     setActionMessage('Perfil de administrador actualizado con éxito');
@@ -3178,17 +3294,98 @@ ${cust.notes || 'Sin notas adicionales.'}`;
     });
   }, [upcomingExpeditions, expeditionsAssetFilter, expeditionsDateSortOrder]);
 
-  const handleLogin = (e: React.FormEvent) => {
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    const storedPass = localStorage.getItem('yates_admin_password') || 'yates2026';
-    if (
-      (username === 'admin' || username === 'admin@yateschile.cl') &&
-      (password === storedPass || password === 'yates2026' || password === 'admin123')
-    ) {
-      setIsAuthenticated(true);
-      setLoginError('');
-    } else {
-      setLoginError('Credenciales incorrectas. Verifique sus datos de acceso.');
+    const cleanEmail = username.trim().toLowerCase();
+    if (!cleanEmail || !password) {
+      setLoginError('Ingresa tu correo electrónico y contraseña.');
+      return;
+    }
+
+    setIsLoggingIn(true);
+    setLoginError('');
+    try {
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email: cleanEmail,
+        password,
+      });
+
+      if (error || !data.session?.user) {
+        setLoginError('Credenciales incorrectas. Verifica tu correo y contraseña.');
+        return;
+      }
+
+      const allowed = await verifyAndApplyAdminSession(data.session.user.email);
+      if (allowed) {
+        setPassword('');
+      }
+    } catch {
+      setLoginError('No se pudo conectar con el servicio de autenticación. Intenta nuevamente.');
+    } finally {
+      setIsLoggingIn(false);
+    }
+  };
+
+  const handleForgotPasswordSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const targetEmail = forgotEmail.trim().toLowerCase();
+    if (!targetEmail || !targetEmail.includes('@')) {
+      setForgotError('Ingresa un correo electrónico válido.');
+      return;
+    }
+    setForgotLoading(true);
+    setForgotError('');
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(targetEmail, {
+        redirectTo: `${window.location.origin}/admin?recovery=1`,
+      });
+      if (error) {
+        setForgotError(error.message || 'No se pudo enviar el enlace de recuperación.');
+      } else {
+        setForgotSent(true);
+      }
+    } catch {
+      setForgotError('Error de conexión al solicitar recuperación.');
+    } finally {
+      setForgotLoading(false);
+    }
+  };
+
+  const handleCompletePasswordRecovery = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setRecoveryError('');
+    if (recoveryNewPassword.length < 8) {
+      setRecoveryError('La nueva contraseña debe tener al menos 8 caracteres.');
+      return;
+    }
+    if (recoveryNewPassword !== recoveryConfirmPassword) {
+      setRecoveryError('Las contraseñas no coinciden.');
+      return;
+    }
+    setRecoveryLoading(true);
+    try {
+      const { data, error } = await supabase.auth.updateUser({
+        password: recoveryNewPassword,
+      });
+      if (error) {
+        setRecoveryError(error.message || 'No se pudo actualizar tu contraseña.');
+        return;
+      }
+      setRecoverySuccess(true);
+      setRecoveryNewPassword('');
+      setRecoveryConfirmPassword('');
+      if (typeof window !== 'undefined') {
+        window.history.replaceState({}, document.title, '/admin');
+      }
+      setTimeout(async () => {
+        setIsPasswordRecoveryMode(false);
+        setRecoverySuccess(false);
+        await verifyAndApplyAdminSession(data.user?.email);
+      }, 1400);
+    } catch {
+      setRecoveryError('Ocurrió un error inesperado al actualizar tu contraseña.');
+    } finally {
+      setRecoveryLoading(false);
     }
   };
 
@@ -4897,6 +5094,107 @@ ${cust.notes || 'Sin notas adicionales.'}`;
   };
 
   // ----------------------------------------------------
+  // VERIFICACIÓN INICIAL DE SESIÓN SUPABASE AUTH
+  // ----------------------------------------------------
+  if (isAuthChecking) {
+    return (
+      <div className="min-h-screen bg-[#f4f7fb] text-[#0b192c] flex items-center justify-center p-6">
+        <div className="bg-white border border-slate-200/80 rounded-3xl p-8 shadow-sm flex flex-col items-center gap-4">
+          <div className="w-14 h-14 rounded-2xl bg-[#0b192c] flex items-center justify-center p-2.5 animate-pulse">
+            <img
+              src="/vegvisir-emblem-dark.png"
+              alt="Logo Yates Chile"
+              className="w-full h-full object-contain invert brightness-200"
+            />
+          </div>
+          <p className="text-xs font-mono uppercase tracking-widest text-slate-500">
+            Verificando sesión segura...
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  // ----------------------------------------------------
+  // PANTALLA DE RESTABLECIMIENTO DE CONTRASEÑA (ENLACE DE CORREO)
+  // ----------------------------------------------------
+  if (isPasswordRecoveryMode) {
+    return (
+      <div className="min-h-screen bg-[#f4f7fb] text-[#0b192c] flex items-center justify-center p-4 sm:p-6">
+        <div className="max-w-md w-full bg-white border border-slate-200/80 rounded-3xl p-8 sm:p-10 shadow-[0_20px_50px_rgba(11,25,44,0.06)] space-y-6">
+          <div className="text-center space-y-2">
+            <div className="w-14 h-14 rounded-2xl bg-[#0b192c] text-white flex items-center justify-center mx-auto shadow-md">
+              <KeyRound className="w-6 h-6 text-sky-300" />
+            </div>
+            <h1 className="font-serif text-2xl font-bold text-[#0b192c]">
+              Nueva Contraseña
+            </h1>
+            <p className="text-xs text-slate-500 font-light">
+              Define una nueva contraseña segura (mínimo 8 caracteres) para tu cuenta de administrador.
+            </p>
+          </div>
+
+          {recoverySuccess ? (
+            <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-6 text-center space-y-2">
+              <CheckCircle2 className="w-8 h-8 text-emerald-600 mx-auto" />
+              <p className="text-sm font-bold text-emerald-950">¡Contraseña actualizada con éxito!</p>
+              <p className="text-xs text-emerald-800">Ingresando al panel de administración...</p>
+            </div>
+          ) : (
+            <form onSubmit={handleCompletePasswordRecovery} className="space-y-4">
+              {recoveryError && (
+                <div className="bg-rose-50 border border-rose-200 text-rose-800 px-4 py-3 rounded-2xl text-xs flex items-center gap-2 font-medium">
+                  <AlertCircle className="w-4 h-4 shrink-0 text-rose-600" />
+                  <span>{recoveryError}</span>
+                </div>
+              )}
+
+              <div>
+                <label className="text-[11px] uppercase tracking-wider text-[#0b192c] font-bold block mb-1.5 pl-1">
+                  Nueva Contraseña
+                </label>
+                <input
+                  type="password"
+                  value={recoveryNewPassword}
+                  onChange={(e) => setRecoveryNewPassword(e.target.value)}
+                  placeholder="Mínimo 8 caracteres"
+                  className="w-full bg-[#f8fafc] border border-slate-200 focus:border-[#0b192c] focus:bg-white rounded-2xl px-4 py-3 text-xs text-[#0b192c] font-medium focus:outline-none transition"
+                  minLength={8}
+                  required
+                />
+              </div>
+
+              <div>
+                <label className="text-[11px] uppercase tracking-wider text-[#0b192c] font-bold block mb-1.5 pl-1">
+                  Confirmar Contraseña
+                </label>
+                <input
+                  type="password"
+                  value={recoveryConfirmPassword}
+                  onChange={(e) => setRecoveryConfirmPassword(e.target.value)}
+                  placeholder="Repite la nueva contraseña"
+                  className="w-full bg-[#f8fafc] border border-slate-200 focus:border-[#0b192c] focus:bg-white rounded-2xl px-4 py-3 text-xs text-[#0b192c] font-medium focus:outline-none transition"
+                  minLength={8}
+                  required
+                />
+              </div>
+
+              <button
+                type="submit"
+                disabled={recoveryLoading}
+                className="w-full bg-[#0b192c] hover:bg-[#182a44] disabled:opacity-60 text-white font-semibold py-3.5 rounded-full text-xs transition shadow-md flex items-center justify-center gap-2 cursor-pointer"
+              >
+                <Lock className="w-4 h-4 text-sky-300" />
+                <span>{recoveryLoading ? 'Actualizando...' : 'Guardar Nueva Contraseña'}</span>
+              </button>
+            </form>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  // ----------------------------------------------------
   // LOGIN & SOLICITUD DE ACCESO SCREEN
   // ----------------------------------------------------
   if (!isAuthenticated) {
@@ -4939,18 +5237,19 @@ ${cust.notes || 'Sin notas adicionales.'}`;
               <form onSubmit={handleLogin} className="space-y-4">
                 <div>
                   <label className="text-[11px] uppercase tracking-wider text-[#0b192c] font-bold block mb-1.5 pl-1">
-                    Usuario / Correo
+                    Correo Electrónico
                   </label>
                   <div className="relative">
                     <input
-                      type="text"
+                      type="email"
+                      autoComplete="email"
                       value={username}
                       onChange={(e) => setUsername(e.target.value)}
-                      placeholder="usuario o correo"
+                      placeholder="correo@yateschile.com"
                       className="w-full bg-[#f8fafc] border border-slate-200 focus:border-[#0b192c] focus:bg-white rounded-2xl px-4 py-3 text-xs text-[#0b192c] font-medium focus:outline-none transition shadow-2xs"
                       required
                     />
-                    <User className="w-4 h-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2" />
+                    <Mail className="w-4 h-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2" />
                   </div>
                 </div>
 
@@ -4961,6 +5260,7 @@ ${cust.notes || 'Sin notas adicionales.'}`;
                   <div className="relative">
                     <input
                       type={showPassword ? 'text' : 'password'}
+                      autoComplete="current-password"
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       placeholder="••••••••"
@@ -4985,10 +5285,11 @@ ${cust.notes || 'Sin notas adicionales.'}`;
 
                 <button
                   type="submit"
-                  className="w-full bg-[#0b192c] hover:bg-[#182a44] text-white font-semibold py-3.5 rounded-full text-xs transition-all duration-200 shadow-md shadow-[#0b192c]/20 flex items-center justify-center gap-2 cursor-pointer mt-2 active:scale-[0.99]"
+                  disabled={isLoggingIn}
+                  className="w-full bg-[#0b192c] hover:bg-[#182a44] disabled:opacity-60 text-white font-semibold py-3.5 rounded-full text-xs transition-all duration-200 shadow-md shadow-[#0b192c]/20 flex items-center justify-center gap-2 cursor-pointer mt-2 active:scale-[0.99]"
                 >
                   <Lock className="w-4 h-4 text-sky-300" />
-                  <span>Ingresar al Sistema</span>
+                  <span>{isLoggingIn ? 'Verificando acceso...' : 'Ingresar al Sistema'}</span>
                 </button>
 
                 <div className="pt-3 text-center space-y-2.5">
@@ -4998,6 +5299,7 @@ ${cust.notes || 'Sin notas adicionales.'}`;
                       onClick={() => {
                         setShowForgotPasswordModal(true);
                         setForgotSent(false);
+                        setForgotError('');
                         setForgotEmail(username.includes('@') ? username : '');
                       }}
                       className="text-xs text-sky-700 hover:text-[#0b192c] font-semibold hover:underline cursor-pointer transition inline-flex items-center gap-1"
@@ -5221,26 +5523,30 @@ ${cust.notes || 'Sin notas adicionales.'}`;
                 </div>
               ) : (
                 <form
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    setForgotSent(true);
-                  }}
+                  onSubmit={handleForgotPasswordSubmit}
                   className="space-y-4 text-xs"
                 >
                   <p className="text-slate-600 text-xs font-light leading-relaxed">
-                    Ingresa el correo electrónico o usuario asociado a tu cuenta de administrador para recibir las instrucciones de restablecimiento de credenciales.
+                    Ingresa el correo electrónico asociado a tu cuenta de administrador para recibir un enlace oficial de restablecimiento de contraseña.
                   </p>
+
+                  {forgotError && (
+                    <div className="bg-rose-50 border border-rose-200 text-rose-800 px-3.5 py-2.5 rounded-2xl text-xs flex items-center gap-2 font-medium">
+                      <AlertCircle className="w-4 h-4 shrink-0 text-rose-600" />
+                      <span>{forgotError}</span>
+                    </div>
+                  )}
 
                   <div>
                     <label className="text-[10px] uppercase font-bold text-[#0b192c] block mb-1 pl-1">
-                      Correo Electrónico / Usuario
+                      Correo Electrónico
                     </label>
                     <div className="relative">
                       <input
-                        type="text"
+                        type="email"
                         value={forgotEmail}
                         onChange={(e) => setForgotEmail(e.target.value)}
-                        placeholder="contacto@yateschile.cl"
+                        placeholder="correo@yateschile.com"
                         className="w-full bg-[#f8fafc] border border-slate-200 focus:border-[#0b192c] focus:bg-white rounded-2xl pl-10 pr-3.5 py-3 text-xs text-[#0b192c] focus:outline-none"
                         required
                       />
@@ -5250,7 +5556,7 @@ ${cust.notes || 'Sin notas adicionales.'}`;
 
                   <div className="bg-sky-50 border border-sky-100 rounded-2xl p-3.5 text-[11px] text-[#0b192c]/80 flex items-start gap-2.5">
                     <ShieldCheck className="w-4 h-4 text-[#0b192c] shrink-0 mt-0.5" />
-                    <span>Por seguridad, el enlace de recuperación será verificado contra los registros de la base de datos de Yates Chile.</span>
+                    <span>Por seguridad, el enlace de recuperación será enviado únicamente si el correo pertenece a una cuenta registrada en Yates Chile.</span>
                   </div>
 
                   <div className="pt-2 flex gap-3">
@@ -5258,14 +5564,15 @@ ${cust.notes || 'Sin notas adicionales.'}`;
                       type="button"
                       onClick={() => setShowForgotPasswordModal(false)}
                       className="w-1/2 bg-slate-100 hover:bg-slate-200 text-slate-700 py-3 rounded-full font-semibold transition cursor-pointer"
->
+                    >
                       Cancelar
                     </button>
                     <button
                       type="submit"
-                      className="w-1/2 bg-[#0b192c] hover:bg-[#182a44] text-white py-3 rounded-full font-semibold transition shadow-md shadow-[#0b192c]/20 cursor-pointer"
+                      disabled={forgotLoading}
+                      className="w-1/2 bg-[#0b192c] hover:bg-[#182a44] disabled:opacity-60 text-white py-3 rounded-full font-semibold transition shadow-md shadow-[#0b192c]/20 cursor-pointer"
                     >
-                      Enviar Enlace
+                      {forgotLoading ? 'Enviando...' : 'Enviar Enlace'}
                     </button>
                   </div>
                 </form>
@@ -5604,8 +5911,13 @@ ${cust.notes || 'Sin notas adicionales.'}`;
           </button>
 
           <button
-            onClick={() => {
+            onClick={async () => {
               if (isMobile) setMobileAdminSidebarOpen(false);
+              try {
+                await supabase.auth.signOut();
+              } catch {
+                // Ignore signOut error
+              }
               setIsAuthenticated(false);
               if (onNavigate) onNavigate('/');
               else window.location.hash = '/';
