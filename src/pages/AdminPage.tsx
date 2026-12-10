@@ -5500,13 +5500,16 @@ ${cust.notes || 'Sin notas adicionales.'}`;
 
               {forgotSent ? (
                 <div className="space-y-4 text-center py-2">
-                  <div className="w-12 h-12 bg-emerald-50 border border-emerald-200 text-emerald-700 rounded-2xl flex items-center justify-center mx-auto">
-                    <CheckCircle2 className="w-6 h-6" />
+                  <div className="w-12 h-12 bg-sky-50 border border-sky-200 text-[#0b192c] rounded-2xl flex items-center justify-center mx-auto">
+                    <Mail className="w-6 h-6 text-sky-700" />
                   </div>
-                  <div>
-                    <h5 className="font-serif font-bold text-base text-[#0b192c]">Instrucciones enviadas</h5>
-                    <p className="text-xs text-slate-600 mt-1 font-light">
-                      Se ha enviado un enlace de restablecimiento seguro a <strong>{forgotEmail || 'contacto@yateschile.cl'}</strong>.
+                  <div className="space-y-2">
+                    <h5 className="font-serif font-bold text-base text-[#0b192c]">Solicitud procesada</h5>
+                    <p className="text-xs text-slate-600 leading-relaxed font-light">
+                      Si <strong>{forgotEmail.trim() || 'el correo ingresado'}</strong> corresponde a una cuenta de administrador autorizada en Yates Chile, recibirás en los próximos minutos un enlace para restablecer tu contraseña.
+                    </p>
+                    <p className="text-[11px] text-slate-500 bg-slate-50 border border-slate-200/80 rounded-xl p-3 leading-relaxed">
+                      Si no recibes el correo, revisa tu carpeta de spam, verifica que la dirección esté bien escrita o solicita acceso al Administrador General.
                     </p>
                   </div>
 
