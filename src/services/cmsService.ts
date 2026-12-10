@@ -3,6 +3,8 @@ import type { Database } from '../types/database.types';
 
 export type SiteContent = Database['public']['Tables']['site_content']['Row'];
 
+export const MAX_HERO_BANNERS = 4;
+
 export interface HeroBannerConfig {
   id: string;
   title: string;
@@ -10,11 +12,19 @@ export interface HeroBannerConfig {
   description: string;
   media_url: string;
   brochure_url: string;
-  expedition_type: string; // 'ruta-juan-fernandez' | 'ruta-cabo-hornos' | 'ruta-fiordos-glaciares'
+  expedition_type: string;
+  is_active?: boolean;
   title_en?: string;
   subtitle_en?: string;
   description_en?: string;
 }
+
+export const isHeroBannerConfigured = (banner?: Partial<HeroBannerConfig> | null): boolean => {
+  return Boolean(
+    banner &&
+      (banner.title?.trim() || banner.title_en?.trim() || banner.media_url?.trim())
+  );
+};
 
 export interface ExpeditionCategory {
   id: string;
@@ -111,7 +121,7 @@ export const DEFAULT_CMS_CONTENT: Record<string, Partial<SiteContent>> = {
     section_key: 'home_hero_banners',
     title: 'Banners del Carrusel Principal',
     subtitle: 'VITRINA DE EXPEDICIONES',
-    body_text: 'Configuración de los 3 banners de alta gama para la vitrina de expediciones.',
+    body_text: 'Configuración de hasta 4 banners de alta gama para la vitrina de expediciones.',
     metadata: {
       banners: [
         {

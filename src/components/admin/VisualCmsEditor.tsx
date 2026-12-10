@@ -38,9 +38,13 @@ import {
   Edit2,
   Trash2,
   Check,
+  Eye,
+  EyeOff,
 } from 'lucide-react';
 import {
   DEFAULT_CMS_CONTENT,
+  MAX_HERO_BANNERS,
+  isHeroBannerConfigured,
   normalizeExternalMediaUrl,
   normalizeBrochureUrl,
   isMediaVideo,
@@ -468,7 +472,7 @@ export const VisualCmsEditor: React.FC<VisualCmsEditorProps> = ({
     }));
   };
 
-  // Hero Carousel Banners (3 Max) Helper
+  // Hero Carousel Banners (4 Max) Helper
   const getHeroBanners = (): HeroBannerConfig[] => {
     const draftMeta = drafts['home_hero_banners']?.metadata as any;
     const contentMeta = content['home_hero_banners']?.metadata as any;
@@ -481,18 +485,25 @@ export const VisualCmsEditor: React.FC<VisualCmsEditorProps> = ({
     return (DEFAULT_CMS_CONTENT['home_hero_banners']?.metadata as any)?.banners || [];
   };
 
-  const setHeroBannerField = (bannerIndex: number, field: keyof HeroBannerConfig, value: string) => {
+  const setHeroBannerField = <K extends keyof HeroBannerConfig>(
+    bannerIndex: number,
+    field: K,
+    value: HeroBannerConfig[K]
+  ) => {
     const currentBanners = [...getHeroBanners()];
-    if (!currentBanners[bannerIndex]) {
-      currentBanners[bannerIndex] = {
-        id: `banner-${bannerIndex + 1}`,
-        title: '',
-        subtitle: '',
-        description: '',
-        media_url: '',
-        brochure_url: '',
-        expedition_type: 'ruta-juan-fernandez',
-      };
+    for (let i = 0; i <= bannerIndex; i++) {
+      if (!currentBanners[i]) {
+        currentBanners[i] = {
+          id: `banner-${i + 1}`,
+          title: '',
+          subtitle: '',
+          description: '',
+          media_url: '',
+          brochure_url: '',
+          expedition_type: 'ruta-juan-fernandez',
+          is_active: true,
+        };
+      }
     }
     currentBanners[bannerIndex] = {
       ...currentBanners[bannerIndex],
@@ -511,7 +522,7 @@ export const VisualCmsEditor: React.FC<VisualCmsEditorProps> = ({
         section_key: 'home_hero_banners',
         title: 'Banners del Carrusel Principal',
         subtitle: 'VITRINA DE EXPEDICIONES',
-        body_text: 'Configuración de los 3 banners del carrusel.',
+        body_text: 'Configuración de hasta 4 banners del carrusel.',
         media_url: '',
         ...(content['home_hero_banners'] || DEFAULT_CMS_CONTENT['home_hero_banners'] || {}),
         ...prev.home_hero_banners,
@@ -556,7 +567,7 @@ export const VisualCmsEditor: React.FC<VisualCmsEditorProps> = ({
         section_key: 'home_hero_banners',
         title: 'Banners del Carrusel Principal',
         subtitle: 'VITRINA DE EXPEDICIONES',
-        body_text: 'Configuración de los 3 banners del carrusel.',
+        body_text: 'Configuración de hasta 4 banners del carrusel.',
         media_url: '',
         ...(content['home_hero_banners'] || DEFAULT_CMS_CONTENT['home_hero_banners'] || {}),
         ...prev.home_hero_banners,
@@ -1134,7 +1145,7 @@ export const VisualCmsEditor: React.FC<VisualCmsEditorProps> = ({
             <div className="p-1 bg-slate-100/90 border border-slate-200/80 rounded-full inline-flex items-center gap-1 shadow-inner min-w-max">
               {[
                 { id: 'home', label: 'Inicio (Home)', icon: Home },
-                { id: 'hero_carousel', label: 'Carrusel Hero (3 Banners)', icon: Sparkles },
+                { id: 'hero_carousel', label: 'Carrusel Hero (4 Banners)', icon: Sparkles },
                 { id: 'vegvisir', label: 'Velero Vegvisir', icon: Sailboat },
                 { id: 'terranova', label: 'Yate Terranova', icon: Ship },
                 ...otherActiveVessels.map((v) => ({
@@ -1686,10 +1697,11 @@ export const VisualCmsEditor: React.FC<VisualCmsEditorProps> = ({
           )}
 
           {/* ======================================================================= */}
-          {/* NUEVO: CONFIGURACIÓN CARRUSEL HERO (3 BANNERS VITRINA) */}
+          {/* NUEVO: CONFIGURACIÓN CARRUSEL HERO (HASTA 4 BANNERS VITRINA) */}
           {/* ======================================================================= */}
           {activePage === 'hero_carousel' && (() => {
             const banners = getHeroBanners();
+            const bannerSlots = Array.from({ length: MAX_HERO_BANNERS }, (_, idx) => idx);
             const currentBanner: HeroBannerConfig = banners[activeHeroBannerIndex] || {
               id: `banner-${activeHeroBannerIndex + 1}`,
               title: '',
@@ -1698,7 +1710,17 @@ export const VisualCmsEditor: React.FC<VisualCmsEditorProps> = ({
               media_url: '',
               brochure_url: '',
               expedition_type: 'ruta-juan-fernandez',
+              is_active: true,
             };
+
+            const visiblePublicBannerIndices = bannerSlots.filter((idx) => {
+              const b = banners[idx];
+              return Boolean(b && b.is_active !== false && isHeroBannerConfigured(b));
+            });
+            const isCurrentBannerConfigured = isHeroBannerConfigured(currentBanner);
+            const isCurrentBannerActive = currentBanner.is_active !== false;
+            const isCurrentBannerVisiblePublic = isCurrentBannerConfigured && isCurrentBannerActive;
+            const isLastVisibleBanner = isCurrentBannerVisiblePublic && visiblePublicBannerIndices.length <= 1;
 
             const isCurrentMediaValid = isValidDriveOrDropboxUrl(currentBanner.media_url);
             const normalizedMedia = normalizeExternalMediaUrl(currentBanner.media_url);
@@ -1733,28 +1755,41 @@ export const VisualCmsEditor: React.FC<VisualCmsEditorProps> = ({
                   <div className="space-y-2">
                     <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-sky-50 text-sky-800 border border-sky-200 text-[11px] font-bold tracking-wider uppercase">
                       <Sparkles className="w-3.5 h-3.5 text-sky-600" />
-                      <span>Vitrina de Marketing • Máximo 3 Banners</span>
+                      <span>Vitrina de Marketing • Hasta {MAX_HERO_BANNERS} Banners</span>
                     </div>
                     <h2 className="font-serif text-2xl sm:text-3xl font-bold text-[#0b192c]">
                       Configuración del Carrusel Hero
                     </h2>
                     <p className="text-slate-500 text-xs sm:text-sm max-w-2xl leading-relaxed">
-                      Personaliza cada uno de los 3 banners que se muestran en el inicio del sitio web. Cada banner incluye imagen o video de fondo (compatible con enlaces compartidos de Google Drive o Dropbox), textos editoriales, su propio brochure descargable y el tipo de expedición asociado para filtrar fechas.
+                      Personaliza hasta {MAX_HERO_BANNERS} banners para el inicio del sitio web. Cada banner incluye imagen o video de fondo (Google Drive o Dropbox), textos en español e inglés, brochure descargable, categoría de expedición y control de visibilidad para activarlo u ocultarlo sin perder su configuración.
                     </p>
+                  </div>
+                  <div className="shrink-0 flex items-center gap-2.5 bg-slate-50 border border-slate-200/90 rounded-2xl px-4 py-3 self-start md:self-center">
+                    <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 shadow-xs" />
+                    <div className="text-xs">
+                      <div className="text-[10px] font-mono uppercase tracking-wider text-slate-400 font-bold">
+                        Visibles en Web
+                      </div>
+                      <div className="font-bold text-[#0b192c] font-mono">
+                        {String(visiblePublicBannerIndices.length).padStart(2, '0')} / {String(MAX_HERO_BANNERS).padStart(2, '0')} Activos
+                      </div>
+                    </div>
                   </div>
                 </div>
 
-                {/* Sub-Tabs: Selector de los 3 Banners */}
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                  {[0, 1, 2].map((idx) => {
+                {/* Sub-Tabs: Selector de los 4 Banners */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                  {bannerSlots.map((idx) => {
                     const b = banners[idx];
-                    const isActive = activeHeroBannerIndex === idx;
-                    const typeLabel =
-                      b?.expedition_type === 'ruta-cabo-hornos'
-                        ? 'Cabo de Hornos'
-                        : b?.expedition_type === 'ruta-fiordos-glaciares'
-                        ? 'Fiordos'
-                        : 'Juan Fernández';
+                    const isSelected = activeHeroBannerIndex === idx;
+                    const isConfigured = isHeroBannerConfigured(b);
+                    const isBannerActive = b?.is_active !== false;
+                    const matchedCategory = currentCategories.find((c) => c.id === b?.expedition_type);
+                    const typeLabel = !isConfigured
+                      ? 'Sin configurar'
+                      : !isBannerActive
+                      ? 'Oculto'
+                      : matchedCategory?.tag || matchedCategory?.name || 'Expedición';
 
                     return (
                       <button
@@ -1762,29 +1797,47 @@ export const VisualCmsEditor: React.FC<VisualCmsEditorProps> = ({
                         type="button"
                         onClick={() => setActiveHeroBannerIndex(idx)}
                         className={`p-4 sm:p-5 rounded-2xl border text-left transition-all duration-200 cursor-pointer flex flex-col justify-between gap-3 ${
-                          isActive
+                          isSelected
                             ? 'bg-[#0b192c] text-white border-[#0b192c] shadow-lg scale-[1.01]'
+                            : !isConfigured || !isBannerActive
+                            ? 'bg-white/75 text-slate-500 border-dashed border-slate-300 hover:border-slate-400 hover:bg-white shadow-2xs'
                             : 'bg-white text-slate-700 border-slate-200/90 hover:border-slate-300 hover:bg-slate-50/50 shadow-2xs'
                         }`}
                       >
-                        <div className="flex items-center justify-between">
-                          <span className={`w-7 h-7 rounded-xl flex items-center justify-center text-xs font-mono font-bold ${
-                            isActive ? 'bg-sky-500 text-white' : 'bg-slate-100 text-slate-700'
+                        <div className="flex items-center justify-between gap-2">
+                          <span className={`w-7 h-7 rounded-xl flex items-center justify-center text-xs font-mono font-bold shrink-0 ${
+                            isSelected ? 'bg-sky-500 text-white' : 'bg-slate-100 text-slate-700'
                           }`}>
-                            0{idx + 1}
+                            {String(idx + 1).padStart(2, '0')}
                           </span>
-                          <span className={`text-[10px] uppercase font-bold tracking-wider px-2.5 py-0.5 rounded-full ${
-                            isActive ? 'bg-white/10 text-sky-200' : 'bg-slate-100 text-slate-600'
+                          <span className={`inline-flex items-center gap-1 text-[10px] uppercase font-bold tracking-wider px-2.5 py-0.5 rounded-full truncate max-w-[150px] ${
+                            !isConfigured
+                              ? isSelected
+                                ? 'bg-white/10 text-slate-300'
+                                : 'bg-slate-100 text-slate-500'
+                              : !isBannerActive
+                              ? isSelected
+                                ? 'bg-amber-500/20 text-amber-200'
+                                : 'bg-amber-50 text-amber-700 border border-amber-200'
+                              : isSelected
+                              ? 'bg-white/10 text-sky-200'
+                              : 'bg-emerald-50 text-emerald-700 border border-emerald-200/80'
                           }`}>
-                            {typeLabel}
+                            {isConfigured && !isBannerActive && <EyeOff className="w-2.5 h-2.5 shrink-0" />}
+                            {isConfigured && isBannerActive && (
+                              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0" />
+                            )}
+                            <span className="truncate">{typeLabel}</span>
                           </span>
                         </div>
                         <div>
                           <div className="text-xs font-mono uppercase tracking-wider opacity-70 mb-0.5">
-                            Banner 0{idx + 1}
+                            Banner {String(idx + 1).padStart(2, '0')}
                           </div>
-                          <div className={`font-bold text-sm truncate ${isActive ? 'text-white' : 'text-slate-900'}`}>
-                            {b?.title || `Banner ${idx + 1}`}
+                          <div className={`font-bold text-sm truncate ${
+                            isSelected ? 'text-white' : isConfigured ? 'text-slate-900' : 'text-slate-400 italic font-medium'
+                          }`}>
+                            {b?.title || b?.title_en || `Banner ${idx + 1} (vacío)`}
                           </div>
                         </div>
                       </button>
@@ -1795,6 +1848,85 @@ export const VisualCmsEditor: React.FC<VisualCmsEditorProps> = ({
                 {/* Formulario del Banner Activo */}
                 <div className="bg-white rounded-3xl border border-slate-200/90 shadow-sm p-6 sm:p-8 space-y-8">
                   
+                  {/* 0. Visibilidad del Banner (Activar / Ocultar) */}
+                  <div className={`rounded-2xl border p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition-colors ${
+                    !isCurrentBannerActive
+                      ? 'bg-amber-50/70 border-amber-200/90'
+                      : isCurrentBannerConfigured
+                      ? 'bg-emerald-50/50 border-emerald-200/80'
+                      : 'bg-slate-50 border-slate-200/90'
+                  }`}>
+                    <div className="flex items-start gap-3">
+                      <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
+                        !isCurrentBannerActive
+                          ? 'bg-amber-100 text-amber-700'
+                          : isCurrentBannerConfigured
+                          ? 'bg-emerald-100 text-emerald-700'
+                          : 'bg-slate-200/80 text-slate-600'
+                      }`}>
+                        {isCurrentBannerActive ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}
+                      </div>
+                      <div className="space-y-0.5">
+                        <div className="text-xs font-bold text-slate-900 flex items-center gap-2 flex-wrap">
+                          <span>
+                            {!isCurrentBannerActive
+                              ? `Banner ${String(activeHeroBannerIndex + 1).padStart(2, '0')} oculto en el sitio web`
+                              : isCurrentBannerConfigured
+                              ? `Banner ${String(activeHeroBannerIndex + 1).padStart(2, '0')} activo y visible en el carrusel`
+                              : `Banner ${String(activeHeroBannerIndex + 1).padStart(2, '0')} listo para configurar`}
+                          </span>
+                        </div>
+                        <p className="text-[11px] text-slate-600 leading-relaxed">
+                          {isLastVisibleBanner
+                            ? 'Debe permanecer al menos 1 banner activo y configurado para la portada del sitio.'
+                            : !isCurrentBannerActive
+                            ? 'Sus textos e imagen se conservan guardados, pero este slide no se mostrará a los visitantes hasta que vuelvas a activarlo.'
+                            : !isCurrentBannerConfigured
+                            ? 'Actualmente está vacío y oculto al público. Agrega al menos un título o una imagen/video de fondo y guarda para publicarlo.'
+                            : 'Puedes ocultar temporalmente este banner sin perder sus textos, imagen ni brochure.'}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-3 shrink-0 self-end sm:self-center">
+                      <span className={`text-xs font-bold ${
+                        isCurrentBannerActive ? 'text-emerald-700' : 'text-amber-800'
+                      }`}>
+                        {isCurrentBannerActive ? 'Visible' : 'Oculto'}
+                      </span>
+                      <button
+                        type="button"
+                        role="switch"
+                        aria-checked={isCurrentBannerActive}
+                        aria-label={`Activar o ocultar Banner ${activeHeroBannerIndex + 1}`}
+                        disabled={isLastVisibleBanner}
+                        onClick={() =>
+                          setHeroBannerField(activeHeroBannerIndex, 'is_active', !isCurrentBannerActive)
+                        }
+                        className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full border-2 border-transparent transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-sky-500 focus:ring-offset-2 ${
+                          isLastVisibleBanner
+                            ? 'bg-emerald-500/60 cursor-not-allowed'
+                            : isCurrentBannerActive
+                            ? 'bg-emerald-500 cursor-pointer'
+                            : 'bg-slate-300 cursor-pointer'
+                        }`}
+                        title={
+                          isLastVisibleBanner
+                            ? 'Debe existir al menos un banner visible en el carrusel'
+                            : isCurrentBannerActive
+                            ? 'Ocultar este banner en la web pública'
+                            : 'Mostrar este banner en la web pública'
+                        }
+                      >
+                        <span
+                          className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-md ring-0 transition duration-200 ease-in-out ${
+                            isCurrentBannerActive ? 'translate-x-5' : 'translate-x-0.5'
+                          }`}
+                        />
+                      </button>
+                    </div>
+                  </div>
+
                   {/* 1. Imagen o Video de Fondo */}
                   <div className="space-y-4">
                     <div className="flex items-center justify-between">
@@ -2045,71 +2177,111 @@ export const VisualCmsEditor: React.FC<VisualCmsEditorProps> = ({
                   <hr className="border-slate-100" />
 
                   {/* 5. Vista Previa en Vivo del Slide */}
-                  <div className="space-y-3">
-                    <div className="text-xs font-mono uppercase tracking-wider text-slate-400 font-bold">
-                      Vista Previa en Vivo (Render en el Carrusel)
-                    </div>
-                    
-                    <div className="relative min-h-[380px] rounded-3xl overflow-hidden bg-slate-950 text-white flex flex-col justify-end p-6 sm:p-10 border border-slate-800 shadow-xl">
-                      {/* Media de fondo */}
-                      {isVideo ? (
-                        <video
-                          src={normalizedMedia}
-                          autoPlay
-                          loop
-                          muted
-                          playsInline
-                          className="absolute inset-0 w-full h-full object-cover opacity-70"
-                        />
-                      ) : (
-                        <img
-                          src={normalizedMedia || '/travesia-robinson.jpg'}
-                          alt={currentBanner.title}
-                          className="absolute inset-0 w-full h-full object-cover opacity-70"
-                          onError={(e) => {
-                            (e.target as HTMLImageElement).src = '/travesia-robinson.jpg';
-                          }}
-                        />
-                      )}
-                      
-                      {/* Gradiente */}
-                      <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/40 to-transparent" />
+                  {(() => {
+                    const previewSubtitle =
+                      editorLanguage === 'EN' && currentBanner.subtitle_en
+                        ? currentBanner.subtitle_en
+                        : currentBanner.subtitle;
+                    const previewTitle =
+                      editorLanguage === 'EN' && currentBanner.title_en
+                        ? currentBanner.title_en
+                        : currentBanner.title;
+                    const previewDescription =
+                      editorLanguage === 'EN' && currentBanner.description_en
+                        ? currentBanner.description_en
+                        : currentBanner.description;
+                    const publicPos = visiblePublicBannerIndices.indexOf(activeHeroBannerIndex);
+                    const pagerCurrent = isCurrentBannerVisiblePublic
+                      ? String(publicPos + 1).padStart(2, '0')
+                      : String(activeHeroBannerIndex + 1).padStart(2, '0');
+                    const pagerTotal = isCurrentBannerVisiblePublic
+                      ? String(visiblePublicBannerIndices.length).padStart(2, '0')
+                      : String(MAX_HERO_BANNERS).padStart(2, '0');
 
-                      {/* Contenido */}
-                      <div className="relative z-10 max-w-xl space-y-3">
-                        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-900/80 border border-white/20 text-white text-[10px] font-bold uppercase tracking-widest backdrop-blur-md">
-                          <Compass className="w-3 h-3 text-sky-400" />
-                          <span>{currentBanner.subtitle || 'AVENTURA OCEÁNICA'}</span>
+                    return (
+                      <div className="space-y-3">
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="text-xs font-mono uppercase tracking-wider text-slate-400 font-bold">
+                            Vista Previa en Vivo (Render en el Carrusel • {editorLanguage})
+                          </div>
                         </div>
                         
-                        <h3 className="font-serif text-2xl sm:text-4xl font-bold text-white tracking-tight">
-                          {currentBanner.title || 'Título de la Expedición'}
-                        </h3>
-                        
-                        <p className="text-slate-300 text-xs sm:text-sm line-clamp-3 leading-relaxed">
-                          {currentBanner.description || 'Descripción de la expedición...'}
-                        </p>
+                        <div className={`relative min-h-[380px] rounded-3xl overflow-hidden bg-slate-950 text-white flex flex-col justify-end p-6 sm:p-10 border border-slate-800 shadow-xl ${!isCurrentBannerVisiblePublic ? 'ring-2 ring-amber-400/50' : ''}`}>
+                          {/* Media de fondo */}
+                          {isVideo ? (
+                            <video
+                              src={normalizedMedia}
+                              autoPlay
+                              loop
+                              muted
+                              playsInline
+                              className={`absolute inset-0 w-full h-full object-cover ${isCurrentBannerVisiblePublic ? 'opacity-70' : 'opacity-40 grayscale-[35%]'}`}
+                            />
+                          ) : (
+                            <img
+                              src={normalizedMedia || '/travesia-robinson.jpg'}
+                              alt={previewTitle || 'Banner preview'}
+                              className={`absolute inset-0 w-full h-full object-cover ${isCurrentBannerVisiblePublic ? 'opacity-70' : 'opacity-40 grayscale-[35%]'}`}
+                              onError={(e) => {
+                                (e.target as HTMLImageElement).src = '/travesia-robinson.jpg';
+                              }}
+                            />
+                          )}
+                          
+                          {/* Gradiente */}
+                          <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/40 to-transparent" />
 
-                        <div className="pt-2 flex flex-wrap items-center gap-3">
-                          <div className="inline-flex items-center gap-2 bg-white text-slate-950 px-4 py-2.5 rounded-xl font-bold text-xs shadow-lg">
-                            <FileText className="w-4 h-4 text-slate-900" />
-                            <span>Descargar Brochure (PDF)</span>
+                          {/* Estado si está oculto o sin configurar */}
+                          {!isCurrentBannerVisiblePublic && (
+                            <div className="absolute top-5 right-5 z-20 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-500/90 text-slate-950 text-[11px] font-bold shadow-lg backdrop-blur-md">
+                              <EyeOff className="w-3.5 h-3.5" />
+                              <span>
+                                {!isCurrentBannerActive
+                                  ? 'Oculto en la web pública'
+                                  : 'Sin configurar (no visible aún)'}
+                              </span>
+                            </div>
+                          )}
+
+                          {/* Contenido */}
+                          <div className="relative z-10 max-w-xl space-y-3">
+                            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-900/80 border border-white/20 text-white text-[10px] font-bold uppercase tracking-widest backdrop-blur-md">
+                              <Compass className="w-3 h-3 text-sky-400" />
+                              <span>{previewSubtitle || 'AVENTURA OCEÁNICA'}</span>
+                            </div>
+                            
+                            <h3 className="font-serif text-2xl sm:text-4xl font-bold text-white tracking-tight">
+                              {previewTitle || 'Título de la Expedición'}
+                            </h3>
+                            
+                            <p className="text-slate-300 text-xs sm:text-sm line-clamp-3 leading-relaxed">
+                              {previewDescription || 'Descripción de la expedición...'}
+                            </p>
+
+                            <div className="pt-2 flex flex-wrap items-center gap-3">
+                              <div className="inline-flex items-center gap-2 bg-white text-slate-950 px-4 py-2.5 rounded-xl font-bold text-xs shadow-lg">
+                                <FileText className="w-4 h-4 text-slate-900" />
+                                <span>{editorLanguage === 'EN' ? 'Download Brochure (PDF)' : 'Descargar Brochure (PDF)'}</span>
+                              </div>
+                              <div className="inline-flex items-center gap-2 bg-slate-900/80 text-white border border-white/20 px-4 py-2.5 rounded-xl font-bold text-xs backdrop-blur-md">
+                                <span>{editorLanguage === 'EN' ? 'View Dates & Departures' : 'Ver Fechas & Salidas'}</span>
+                                <ArrowRight className="w-3.5 h-3.5 text-white" />
+                              </div>
+                            </div>
                           </div>
-                          <div className="inline-flex items-center gap-2 bg-slate-900/80 text-white border border-white/20 px-4 py-2.5 rounded-xl font-bold text-xs backdrop-blur-md">
-                            <span>Ver Fechas & Salidas</span>
-                            <ArrowRight className="w-3.5 h-3.5 text-white" />
+
+                          {/* Paginador náutico de muestra */}
+                          <div className="absolute bottom-6 right-6 z-10 hidden sm:flex items-center gap-2 text-white/70 text-xs font-mono bg-slate-950/60 px-3 py-1.5 rounded-full border border-white/10 backdrop-blur-md">
+                            <span>{editorLanguage === 'EN' ? '‹ PORT' : '‹ BABOR'}</span>
+                            <span className="text-white font-bold">
+                              {pagerCurrent} / {pagerTotal}
+                            </span>
+                            <span>{editorLanguage === 'EN' ? 'STARBOARD ›' : 'ESTRIBOR ›'}</span>
                           </div>
                         </div>
                       </div>
-
-                      {/* Paginador náutico de muestra */}
-                      <div className="absolute bottom-6 right-6 z-10 hidden sm:flex items-center gap-2 text-white/70 text-xs font-mono bg-slate-950/60 px-3 py-1.5 rounded-full border border-white/10 backdrop-blur-md">
-                        <span>‹ BABOR</span>
-                        <span className="text-white font-bold">0{activeHeroBannerIndex + 1} / 03</span>
-                        <span>ESTRIBOR ›</span>
-                      </div>
-                    </div>
-                  </div>
+                    );
+                  })()}
 
                 </div>
               </div>

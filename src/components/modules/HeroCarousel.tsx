@@ -8,6 +8,8 @@ import {
   normalizeExternalMediaUrl,
   normalizeBrochureUrl,
   DEFAULT_CMS_CONTENT,
+  MAX_HERO_BANNERS,
+  isHeroBannerConfigured,
   type HeroBannerConfig,
 } from '../../services/cmsService';
 
@@ -30,7 +32,14 @@ export const HeroCarousel: React.FC<HeroCarouselProps> = ({ onNavigate }) => {
       (DEFAULT_CMS_CONTENT['home_hero_banners']?.metadata as any)?.banners;
 
     if (Array.isArray(rawBanners) && rawBanners.length > 0) {
-      return rawBanners.slice(0, 3);
+      const visibleBanners = rawBanners
+        .slice(0, MAX_HERO_BANNERS)
+        .filter((b: HeroBannerConfig | undefined): b is HeroBannerConfig =>
+          Boolean(b && b.is_active !== false && isHeroBannerConfigured(b))
+        );
+      if (visibleBanners.length > 0) {
+        return visibleBanners;
+      }
     }
     return (DEFAULT_CMS_CONTENT['home_hero_banners']?.metadata as any)?.banners || [];
   }, [bannersSection]);
@@ -222,7 +231,7 @@ export const HeroCarousel: React.FC<HeroCarouselProps> = ({ onNavigate }) => {
 
         {/* Counter */}
         <div className="text-[10px] font-mono tracking-widest text-amber-300 font-bold px-1 uppercase">
-          0{currentSlide + 1} / 0{slides.length}
+          {String(currentSlide + 1).padStart(2, '0')} / {String(slides.length).padStart(2, '0')}
         </div>
 
         <span className="text-white/20 text-[10px]">|</span>
