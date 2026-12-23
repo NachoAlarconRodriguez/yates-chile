@@ -16,7 +16,7 @@ const BROCHURE_OG_ENTRIES = [
     title: 'Ruta de los Glaciares — Expedición Canal Beagle · 5 Días | Yates Chile',
     description:
       'Cinco días de navegación privada entre glaciares milenarios, fiordos australes y vida marina a bordo del Yate Terranova (Hatteras 65 LRC) desde Puerto Williams.',
-    ogImage: `${SITE_URL}/brochures/ruta-de-los-glaciares/og-cover.jpg`,
+    ogImage: `${SITE_URL}/brochures/ruta-de-los-glaciares/og-cover-v2.jpg`,
     ogImageWidth: '1200',
     ogImageHeight: '630',
     ogImageAlt: 'Ruta de los Glaciares — Expedición privada en el Canal Beagle a bordo del Yate Terranova',

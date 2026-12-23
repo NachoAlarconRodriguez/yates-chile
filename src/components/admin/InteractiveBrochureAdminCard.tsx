@@ -414,7 +414,7 @@ export const InteractiveBrochureAdminCard: React.FC<InteractiveBrochureAdminCard
           </div>
           <div className="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-xs max-w-md">
             <img
-              src={`/brochures/${effectiveSlug}/og-cover.jpg`}
+              src={catalogItem.ogImage.replace(/^https?:\/\/[^/]+/, '')}
               alt={`Vista previa social de ${catalogItem.name}`}
               className="w-full aspect-[1200/630] object-cover"
             />
