@@ -7,6 +7,10 @@ import {
 } from '../services/brochureConfigService';
 import { useSiteContentContext } from '../context/SiteContentContext';
 import { useExpeditions } from '../hooks/useExpeditions';
+import {
+  getExpeditionAvailableSpots,
+  type PublicExpedition,
+} from '../services/expeditionService';
 import { normalizeBrochureUrl } from '../services/cmsService';
 import type { BrochureMedia } from '../types/brochure';
 import { BrochureNav } from '../components/brochure/BrochureNav';
@@ -19,6 +23,7 @@ import { GalleryEditorialSection } from '../components/brochure/sections/Gallery
 import { RouteOverviewSection } from '../components/brochure/sections/RouteOverviewSection';
 import { PricingConditionsSection } from '../components/brochure/sections/PricingConditionsSection';
 import { ClosingContactSection } from '../components/brochure/sections/ClosingContactSection';
+import { ExpeditionBookingModal } from '../components/modules/ExpeditionBookingModal';
 import { ArrowLeft, Compass } from 'lucide-react';
 
 interface InteractiveBrochurePageProps {
@@ -32,20 +37,82 @@ export const InteractiveBrochurePage: React.FC<InteractiveBrochurePageProps> = (
 }) => {
   const brochure = useMemo(() => getBrochureBySlug(slug), [slug]);
   const { getRawSection } = useSiteContentContext();
-  const { expeditions } = useExpeditions();
+  const { expeditions, refreshExpeditions } = useExpeditions();
 
   const [activeSectionId, setActiveSectionId] = useState<string>(
     brochure?.sections[0]?.id || 'portada'
   );
   const [guests, setGuests] = useState<number>(2);
+  const [selectedDepartureId, setSelectedDepartureId] = useState<string>('');
+  const [isBookingModalOpen, setIsBookingModalOpen] = useState<boolean>(false);
+  const [bookingModalInitialStep, setBookingModalInitialStep] = useState<0 | 1 | 2>(1);
   const [lightboxState, setLightboxState] = useState<{
     images: BrochureMedia[];
     index: number | null;
   }>({ images: [], index: null });
 
-  // Resolve Admin-configured PDF download state for this brochure
+  // Resolve live Supabase departures linked to this brochure
+  const linkedDepartures = useMemo<PublicExpedition[]>(() => {
+    if (!brochure || !expeditions.length) return [];
+
+    const activeList = expeditions.filter(
+      (exp) => exp.status !== 'completed' && exp.status !== 'cancelled' && exp.spotsLeft !== 'bloqueado'
+    );
+
+    const sortByDate = (list: PublicExpedition[]) =>
+      [...list].sort((a, b) => {
+        const dateA = new Date(a.departureDate || a.startDate || '2099-01-01').getTime();
+        const dateB = new Date(b.departureDate || b.startDate || '2099-01-01').getTime();
+        return dateA - dateB;
+      });
+
+    // Priority 1: explicitly linked via Admin dropdown (interactiveBrochureSlug)
+    const explicitMatches = activeList.filter(
+      (exp) =>
+        (exp.interactiveBrochureSlug || (exp as any).interactive_brochure_slug) === brochure.slug
+    );
+    if (explicitMatches.length > 0) {
+      return sortByDate(explicitMatches);
+    }
+
+    // Priority 2: smart match via matchKeywords (e.g. 'glaciar', 'beagle')
+    const keywords = (brochure.matchKeywords || []).map((k) => k.toLowerCase());
+    if (keywords.length > 0) {
+      const keywordMatches = activeList.filter((exp) => {
+        const haystack = `${exp.name || ''} ${exp.routeId || ''} ${exp.location || ''}`.toLowerCase();
+        return keywords.some((kw) => haystack.includes(kw));
+      });
+      if (keywordMatches.length > 0) {
+        return sortByDate(keywordMatches);
+      }
+    }
+
+    return [];
+  }, [brochure, expeditions]);
+
+  // Select default departure (prefer first with available spots)
+  const selectedDeparture = useMemo<PublicExpedition | null>(() => {
+    if (linkedDepartures.length === 0) return null;
+    if (selectedDepartureId) {
+      const match = linkedDepartures.find((d) => d.id === selectedDepartureId);
+      if (match) return match;
+    }
+    const firstAvailable = linkedDepartures.find((d) => getExpeditionAvailableSpots(d) > 0);
+    return firstAvailable || linkedDepartures[0];
+  }, [linkedDepartures, selectedDepartureId]);
+
+  // Keep guests clamped to live remaining spots whenever selectedDeparture changes
+  useEffect(() => {
+    if (!selectedDeparture) return;
+    const spots = getExpeditionAvailableSpots(selectedDeparture);
+    if (spots > 0 && guests > spots) {
+      setGuests(spots);
+    }
+  }, [selectedDeparture, guests]);
+
+  // Resolve Admin-configured PDF download + optional USD reference for this brochure
   const adminBrochureConfig = useMemo(() => {
-    if (!brochure) return { pdfDownloadEnabled: false, pdfUrl: '' };
+    if (!brochure) return { pdfDownloadEnabled: false, pdfUrl: '', usdReferencePerPax: undefined as number | undefined };
     const sectionKey = getBrochureConfigSectionKey(brochure.slug);
     const cmsSection = getRawSection(sectionKey);
     const cfg = extractBrochureConfig(brochure.slug, cmsSection);
@@ -53,20 +120,29 @@ export const InteractiveBrochurePage: React.FC<InteractiveBrochurePageProps> = (
     // Fallback: if admin enabled PDF download but left pdfUrl empty, check if a linked expedition has a PDF
     let resolvedUrl = cfg.pdfUrl;
     if (cfg.pdfDownloadEnabled && !resolvedUrl) {
-      const linkedExp = expeditions.find(
-        (exp) => exp.interactiveBrochureSlug === brochure.slug && (exp.brochureUrl || (exp as any).brochure_url)
-      );
+      const linkedExp =
+        selectedDeparture ||
+        expeditions.find(
+          (exp) => exp.interactiveBrochureSlug === brochure.slug && (exp.brochureUrl || (exp as any).brochure_url)
+        );
       const rawLinkedUrl = linkedExp?.brochureUrl || (linkedExp as any)?.brochure_url || '';
       if (rawLinkedUrl) {
         resolvedUrl = normalizeBrochureUrl(rawLinkedUrl);
       }
     }
 
+    const pricingSection = brochure.sections.find((s) => s.type === 'pricing-conditions');
+    const defaultUsd =
+      pricingSection && pricingSection.type === 'pricing-conditions'
+        ? pricingSection.usdReferenceAmount || pricingSection.priceAmount
+        : undefined;
+
     return {
       pdfDownloadEnabled: cfg.pdfDownloadEnabled,
       pdfUrl: resolvedUrl,
+      usdReferencePerPax: cfg.usdReferencePerPax ?? defaultUsd,
     };
-  }, [brochure, getRawSection, expeditions]);
+  }, [brochure, getRawSection, expeditions, selectedDeparture]);
 
   // Reset active section when slug changes
   useEffect(() => {
@@ -110,6 +186,28 @@ export const InteractiveBrochurePage: React.FC<InteractiveBrochurePageProps> = (
     }
   }, []);
 
+  const handleOpenBookingModal = useCallback(
+    (startStep: 1 | 2 = 1) => {
+      if (selectedDeparture) {
+        setBookingModalInitialStep(startStep);
+        setIsBookingModalOpen(true);
+      } else {
+        scrollToSection('tarifa');
+      }
+    },
+    [selectedDeparture, scrollToSection]
+  );
+
+  // Top-bar "RESERVAR" opens the real booking modal directly when a linked departure exists
+  const handleTopReserveClick = useCallback(() => {
+    if (selectedDeparture) {
+      setBookingModalInitialStep(1);
+      setIsBookingModalOpen(true);
+    } else {
+      scrollToSection('tarifa');
+    }
+  }, [selectedDeparture, scrollToSection]);
+
   const handleOpenLightbox = useCallback((images: BrochureMedia[], index: number) => {
     setLightboxState({ images, index });
   }, []);
@@ -125,21 +223,25 @@ export const InteractiveBrochurePage: React.FC<InteractiveBrochurePageProps> = (
       closing && closing.type === 'closing-contact' && closing.contacts[0]
         ? closing.contacts[0].whatsappDigits
         : '56951493394';
-    const pricing = brochure.sections.find((s) => s.type === 'pricing-conditions');
-    const total =
-      pricing && pricing.type === 'pricing-conditions'
-        ? `${pricing.currencyPrefix} ${(pricing.priceAmount * guests).toLocaleString('es-CL')}`
-        : '';
 
-    const message = `${brochure.whatsappBaseMessage}\n\nViajeros estimados: ${guests}${
-      total ? `\nValor referencial total: ${total}` : ''
-    }`;
+    const liveClp = selectedDeparture?.pricePerPaxClp || 0;
+    const usdPerPax = adminBrochureConfig.usdReferencePerPax || 5000;
+    const totalLine =
+      liveClp > 0
+        ? `$${(liveClp * guests).toLocaleString('es-CL')} CLP (Ref. US$ ${(usdPerPax * guests).toLocaleString('es-CL')})`
+        : `US$ ${(usdPerPax * guests).toLocaleString('es-CL')}`;
+
+    const dateLine = selectedDeparture
+      ? `\nSalida de interés: ${selectedDeparture.name} (${selectedDeparture.startDate} al ${selectedDeparture.endDate})`
+      : '';
+
+    const message = `${brochure.whatsappBaseMessage}${dateLine}\n\nViajeros estimados: ${guests}\nValor referencial total: ${totalLine}`;
     window.open(
       `https://wa.me/${primaryDigits}?text=${encodeURIComponent(message)}`,
       '_blank',
       'noopener,noreferrer'
     );
-  }, [brochure, guests]);
+  }, [brochure, guests, selectedDeparture, adminBrochureConfig.usdReferencePerPax]);
 
   if (!brochure) {
     return (
@@ -188,114 +290,134 @@ export const InteractiveBrochurePage: React.FC<InteractiveBrochurePageProps> = (
     brochure.sections.find((s) => s.id === activeSectionId) || brochure.sections[0];
 
   return (
-    <div className="brochure-shell min-h-screen w-full relative">
-      {/* Minimal Floating Editorial Nav */}
-      <BrochureNav
-        title={brochure.shortTitle}
-        activeFolio={activeChapter.folio}
-        activeLabel={activeChapter.shortLabel}
-        pdfDownloadEnabled={adminBrochureConfig.pdfDownloadEnabled}
-        pdfUrl={adminBrochureConfig.pdfUrl}
-        onReserveClick={() => scrollToSection('tarifa')}
-        onNavigateHome={() => onNavigate('/expediciones')}
-      />
+    <>
+      <div className="brochure-shell min-h-screen w-full relative">
+        {/* Minimal Floating Editorial Nav */}
+        <BrochureNav
+          title={brochure.shortTitle}
+          activeFolio={activeChapter.folio}
+          activeLabel={activeChapter.shortLabel}
+          pdfDownloadEnabled={adminBrochureConfig.pdfDownloadEnabled}
+          pdfUrl={adminBrochureConfig.pdfUrl}
+          onReserveClick={handleTopReserveClick}
+          onNavigateHome={() => onNavigate('/expediciones')}
+        />
 
-      {/* Floating Chapter Rail (Desktop right edge / Mobile bottom sheet) */}
-      <BrochureChapterRail
-        chapters={brochure.sections}
-        activeId={activeSectionId}
-        onJump={scrollToSection}
-      />
+        {/* Floating Chapter Rail (Desktop right edge / Mobile bottom sheet) */}
+        <BrochureChapterRail
+          chapters={brochure.sections}
+          activeId={activeSectionId}
+          onJump={scrollToSection}
+        />
 
-      {/* Editorial Chapters Flow */}
-      <article className="w-full">
-        {brochure.sections.map((section) => {
-          switch (section.type) {
-            case 'cover':
-              return (
-                <CoverSection
-                  key={section.id}
-                  data={section}
-                  websiteDisplay={brochure.websiteDisplay}
-                  onExploreClick={() => {
-                    const second = brochure.sections[1];
-                    if (second) scrollToSection(second.id);
-                  }}
-                />
-              );
-            case 'editorial-split':
-              return (
-                <EditorialSplitSection
-                  key={section.id}
-                  data={section}
-                  websiteDisplay={brochure.websiteDisplay}
-                  onOpenLightbox={handleOpenLightbox}
-                />
-              );
-            case 'vessel-spec':
-              return (
-                <VesselSpecSection
-                  key={section.id}
-                  data={section}
-                  websiteDisplay={brochure.websiteDisplay}
-                  onOpenLightbox={handleOpenLightbox}
-                />
-              );
-            case 'gallery-editorial':
-              return (
-                <GalleryEditorialSection
-                  key={section.id}
-                  data={section}
-                  websiteDisplay={brochure.websiteDisplay}
-                  onOpenLightbox={handleOpenLightbox}
-                />
-              );
-            case 'route-overview':
-              return (
-                <RouteOverviewSection
-                  key={section.id}
-                  data={section}
-                  websiteDisplay={brochure.websiteDisplay}
-                  onOpenLightbox={handleOpenLightbox}
-                />
-              );
-            case 'pricing-conditions':
-              return (
-                <PricingConditionsSection
-                  key={section.id}
-                  data={section}
-                  websiteDisplay={brochure.websiteDisplay}
-                  guests={guests}
-                  onChangeGuests={setGuests}
-                  onConsultWhatsapp={handleConsultWhatsappFromPricing}
-                />
-              );
-            case 'closing-contact':
-              return (
-                <ClosingContactSection
-                  key={section.id}
-                  data={section}
-                  guests={guests}
-                  whatsappMessage={brochure.whatsappBaseMessage}
-                  pdfDownloadEnabled={adminBrochureConfig.pdfDownloadEnabled}
-                  pdfUrl={adminBrochureConfig.pdfUrl}
-                  onBackToTop={() => scrollToSection('portada')}
-                  onNavigateSite={() => onNavigate('/')}
-                />
-              );
-            default:
-              return null;
-          }
-        })}
-      </article>
+        {/* Editorial Chapters Flow */}
+        <article className="w-full">
+          {brochure.sections.map((section) => {
+            switch (section.type) {
+              case 'cover':
+                return (
+                  <CoverSection
+                    key={section.id}
+                    data={section}
+                    websiteDisplay={brochure.websiteDisplay}
+                    onExploreClick={() => {
+                      const second = brochure.sections[1];
+                      if (second) scrollToSection(second.id);
+                    }}
+                  />
+                );
+              case 'editorial-split':
+                return (
+                  <EditorialSplitSection
+                    key={section.id}
+                    data={section}
+                    websiteDisplay={brochure.websiteDisplay}
+                    onOpenLightbox={handleOpenLightbox}
+                  />
+                );
+              case 'vessel-spec':
+                return (
+                  <VesselSpecSection
+                    key={section.id}
+                    data={section}
+                    websiteDisplay={brochure.websiteDisplay}
+                    onOpenLightbox={handleOpenLightbox}
+                  />
+                );
+              case 'gallery-editorial':
+                return (
+                  <GalleryEditorialSection
+                    key={section.id}
+                    data={section}
+                    websiteDisplay={brochure.websiteDisplay}
+                    onOpenLightbox={handleOpenLightbox}
+                  />
+                );
+              case 'route-overview':
+                return (
+                  <RouteOverviewSection
+                    key={section.id}
+                    data={section}
+                    websiteDisplay={brochure.websiteDisplay}
+                    onOpenLightbox={handleOpenLightbox}
+                  />
+                );
+              case 'pricing-conditions':
+                return (
+                  <PricingConditionsSection
+                    key={section.id}
+                    data={section}
+                    websiteDisplay={brochure.websiteDisplay}
+                    guests={guests}
+                    onChangeGuests={setGuests}
+                    linkedDepartures={linkedDepartures}
+                    selectedDeparture={selectedDeparture}
+                    onSelectDeparture={setSelectedDepartureId}
+                    usdReferencePerPax={adminBrochureConfig.usdReferencePerPax}
+                    onOpenBookingModal={handleOpenBookingModal}
+                    onConsultWhatsapp={handleConsultWhatsappFromPricing}
+                  />
+                );
+              case 'closing-contact':
+                return (
+                  <ClosingContactSection
+                    key={section.id}
+                    data={section}
+                    guests={guests}
+                    whatsappMessage={brochure.whatsappBaseMessage}
+                    pdfDownloadEnabled={adminBrochureConfig.pdfDownloadEnabled}
+                    pdfUrl={adminBrochureConfig.pdfUrl}
+                    onBackToTop={() => scrollToSection('portada')}
+                    onNavigateSite={() => onNavigate('/')}
+                  />
+                );
+              default:
+                return null;
+            }
+          })}
+        </article>
 
-      {/* HD Lightbox Modal */}
-      <BrochureLightbox
-        images={lightboxState.images}
-        activeIndex={lightboxState.index}
-        onClose={handleCloseLightbox}
-        onChangeIndex={(next) => setLightboxState((prev) => ({ ...prev, index: next }))}
+        {/* HD Lightbox Modal */}
+        <BrochureLightbox
+          images={lightboxState.images}
+          activeIndex={lightboxState.index}
+          onClose={handleCloseLightbox}
+          onChangeIndex={(next) => setLightboxState((prev) => ({ ...prev, index: next }))}
+        />
+      </div>
+
+      {/* Real Expedition Booking Wizard mounted outside `.brochure-shell` to preserve its native UI styling */}
+      <ExpeditionBookingModal
+        isOpen={isBookingModalOpen}
+        onClose={() => setIsBookingModalOpen(false)}
+        expedition={selectedDeparture}
+        initialStep={bookingModalInitialStep}
+        initialPaxCount={guests}
+        usdReferencePerPax={adminBrochureConfig.usdReferencePerPax}
+        onBookingCompleted={() => {
+          refreshExpeditions();
+        }}
       />
-    </div>
+    </>
   );
 };

@@ -74,7 +74,10 @@ interface ExpeditionBookingModalProps {
   isOpen: boolean;
   onClose: () => void;
   expedition?: PublicExpedition | null;
-  initialStep?: 0 | 1;
+  initialStep?: 0 | 1 | 2;
+  initialPaxCount?: number;
+  usdReferencePerPax?: number;
+  onBookingCompleted?: () => void;
 }
 
 export interface PassengerData {
@@ -101,6 +104,9 @@ export const ExpeditionBookingModal: React.FC<ExpeditionBookingModalProps> = ({
   onClose,
   expedition,
   initialStep,
+  initialPaxCount,
+  usdReferencePerPax,
+  onBookingCompleted,
 }) => {
   const { expeditions, createBooking } = useExpeditions();
   const { t } = useLanguage();
@@ -158,21 +164,32 @@ export const ExpeditionBookingModal: React.FC<ExpeditionBookingModalProps> = ({
       setWlFullName('');
       setWlPhone('');
       setWlEmail('');
-      setWlPaxCount(1);
+      setWlPaxCount(initialPaxCount && initialPaxCount > 0 ? Math.min(6, initialPaxCount) : 1);
       setWlLoading(false);
       setWlSubmitted(false);
       setWlError('');
       const chosen = expedition || (sortedExpeditions.length > 0 ? sortedExpeditions[0] : null);
       setSelectedExp(chosen);
       setStep(initialStep !== undefined ? initialStep : (expedition ? 1 : 0));
-      setPaxCount(1);
-      setPassengers([
-        { fullName: '', docId: '', phone: '', email: '', notes: '' },
-      ]);
+
+      const chosenAvail = getExpeditionAvailableSpots(chosen);
+      const chosenCap = chosen?.totalSlots || (chosen?.vesselId === 'terranova' ? 8 : 6);
+      const safeMax = chosenAvail > 0 ? Math.min(chosenCap, chosenAvail) : 1;
+      const desiredPax = initialPaxCount && initialPaxCount > 0 ? Math.min(safeMax, initialPaxCount) : 1;
+      setPaxCount(desiredPax);
+      setPassengers(
+        Array.from({ length: desiredPax }, () => ({
+          fullName: '',
+          docId: '',
+          phone: '',
+          email: '',
+          notes: '',
+        }))
+      );
       setActivePaxTab(0);
     }
     prevIsOpenRef.current = isOpen;
-  }, [isOpen, expedition, initialStep]);
+  }, [isOpen, expedition, initialStep, initialPaxCount]);
 
   // Handler for waitlist lead submission
   const handleWaitlistSubmit = async (e: React.FormEvent) => {
@@ -211,6 +228,7 @@ export const ExpeditionBookingModal: React.FC<ExpeditionBookingModalProps> = ({
 
       if (res.success) {
         setWlSubmitted(true);
+        onBookingCompleted?.();
         confetti({
           particleCount: 55,
           spread: 60,
@@ -324,6 +342,9 @@ export const ExpeditionBookingModal: React.FC<ExpeditionBookingModalProps> = ({
   const pricePerPax = currentActiveExp?.pricePerPaxClp || 1850000;
   const totalAmount = pricePerPax * paxCount;
   const depositAmount = Math.round(totalAmount * 0.5);
+  const validUsdRef = usdReferencePerPax && usdReferencePerPax > 0 ? Math.round(usdReferencePerPax) : 0;
+  const usdTotalAmount = validUsdRef > 0 ? validUsdRef * paxCount : 0;
+  const usdDepositAmount = validUsdRef > 0 ? Math.round(usdTotalAmount * 0.5) : 0;
 
   const handleUpdatePaxCount = (newCount: number) => {
     if (maxPax <= 0) return;
@@ -507,6 +528,7 @@ export const ExpeditionBookingModal: React.FC<ExpeditionBookingModalProps> = ({
       }).catch((emailErr) => console.warn('Could not dispatch booking emails via Brevo:', emailErr));
 
       setBookingSubmitted(true);
+      onBookingCompleted?.();
     } catch (err) {
       console.error('Error processing booking:', err);
     } finally {
@@ -795,9 +817,21 @@ export const ExpeditionBookingModal: React.FC<ExpeditionBookingModalProps> = ({
                         ${totalAmount.toLocaleString('es-CL')} <span className="text-[10px] font-mono font-normal text-slate-400">CLP</span>
                       </span>
                     </div>
+                    {validUsdRef > 0 && (
+                      <div className="flex justify-end text-[10px] text-amber-200/80 font-mono">
+                        <span>Ref. US$ {usdTotalAmount.toLocaleString('es-CL')} USD</span>
+                      </div>
+                    )}
                     <div className="flex justify-between items-baseline text-[11px] text-slate-300 font-mono">
                       <span className="text-[9px] uppercase tracking-wider">Abono Reserva (50%):</span>
-                      <span className="font-bold text-white">${depositAmount.toLocaleString('es-CL')} CLP</span>
+                      <span className="font-bold text-white">
+                        ${depositAmount.toLocaleString('es-CL')} CLP
+                        {validUsdRef > 0 && (
+                          <span className="text-amber-200/80 font-normal ml-1">
+                            (~US$ {usdDepositAmount.toLocaleString('es-CL')})
+                          </span>
+                        )}
+                      </span>
                     </div>
                   </div>
                 )}
@@ -1152,7 +1186,15 @@ export const ExpeditionBookingModal: React.FC<ExpeditionBookingModalProps> = ({
 
                           {/* Value Info Line */}
                           <div className="text-center text-xs text-slate-500 font-light pt-2">
-                            Tarifa estándar por persona: <span className="font-mono font-semibold text-slate-900">${pricePerPax.toLocaleString('es-CL')} CLP</span>
+                            Tarifa estándar por persona:{' '}
+                            <span className="font-mono font-semibold text-slate-900">
+                              ${pricePerPax.toLocaleString('es-CL')} CLP
+                            </span>
+                            {validUsdRef > 0 && (
+                              <span className="ml-1.5 font-mono text-[11px] text-amber-700 font-medium">
+                                (Ref. US$ {validUsdRef.toLocaleString('es-CL')} USD)
+                              </span>
+                            )}
                           </div>
                         </div>
                       </div>
@@ -1395,11 +1437,25 @@ export const ExpeditionBookingModal: React.FC<ExpeditionBookingModalProps> = ({
                     <div className="bg-[#F8FAFC] p-4 rounded-2xl border border-slate-200/80 space-y-2 text-xs">
                       <div className="flex justify-between items-center text-slate-700">
                         <span className="font-medium">Total Expedición ({paxCount} {paxCount === 1 ? 'persona' : 'personas'}):</span>
-                        <span className="font-mono font-bold text-slate-900">${totalAmount.toLocaleString('es-CL')} CLP</span>
+                        <span className="font-mono font-bold text-slate-900 text-right">
+                          ${totalAmount.toLocaleString('es-CL')} CLP
+                          {validUsdRef > 0 && (
+                            <span className="block text-[10px] font-normal text-amber-700">
+                              Ref. US$ {usdTotalAmount.toLocaleString('es-CL')} USD
+                            </span>
+                          )}
+                        </span>
                       </div>
                       <div className="flex justify-between items-center text-slate-900 pt-1.5 border-t border-slate-200/70 font-semibold">
                         <span className="text-xs">Abono Inicial Requerido (50% Pie):</span>
-                        <span className="font-mono font-bold text-sm text-slate-950">${depositAmount.toLocaleString('es-CL')} CLP</span>
+                        <span className="font-mono font-bold text-sm text-slate-950 text-right">
+                          ${depositAmount.toLocaleString('es-CL')} CLP
+                          {validUsdRef > 0 && (
+                            <span className="block text-[10px] font-normal text-amber-700">
+                              Ref. US$ {usdDepositAmount.toLocaleString('es-CL')} USD
+                            </span>
+                          )}
+                        </span>
                       </div>
                       <div className="text-[10px] text-slate-500 font-medium">
                         * El cupo queda formalmente reservado al momento de realizar el abono del 50%. El 50% de saldo restante se cancela 60 días antes del zarpe.

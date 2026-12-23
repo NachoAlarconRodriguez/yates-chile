@@ -150,6 +150,7 @@ export interface PricingConditionsSectionData extends BrochureChapterMeta {
   pricingTitleLight: string;
   pricingTitleBold: string;
   priceAmount: number;
+  usdReferenceAmount?: number;
   currencyPrefix: string;
   currencyCode: 'USD' | 'CLP';
   priceSubtitle: string;
@@ -200,6 +201,7 @@ export interface BrochureData {
   vesselName: string;
   durationLabel: string;
   websiteDisplay: string;
+  matchKeywords?: string[];
   seo: {
     title: string;
     description: string;
@@ -226,5 +228,6 @@ export interface InteractiveBrochureConfig {
   pdfDownloadEnabled: boolean;
   pdfUrl: string;
   pdfFileName?: string;
+  usdReferencePerPax?: number;
   updatedAt?: string;
 }

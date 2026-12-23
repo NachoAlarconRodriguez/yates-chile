@@ -365,10 +365,44 @@ export const InteractiveBrochureAdminCard: React.FC<InteractiveBrochureAdminCard
               ) : (
                 <>
                   <Save className="w-3.5 h-3.5 text-[#c8a97e]" />
-                  <span>{isSavingConfig ? 'Guardando...' : 'Guardar Config. PDF'}</span>
+                  <span>{isSavingConfig ? 'Guardando...' : 'Guardar Config. Brochure'}</span>
                 </>
               )}
             </button>
+          </div>
+        </div>
+
+        {/* USD Reference Price for dual CLP/USD display */}
+        <div className="pt-3 border-t border-slate-200/80 space-y-2">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-600">
+                Tarifa Referencial en USD por Persona (Opcional)
+              </label>
+              <p className="text-[11px] text-slate-500 mt-0.5">
+                El valor oficial de reserva en <strong>CLP</strong> se sincroniza en vivo desde el precio de cada salida vinculada; aquí puedes ajustar la referencia en dólares.
+              </p>
+            </div>
+            <div className="relative w-full sm:w-44 shrink-0">
+              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-500">
+                US$
+              </span>
+              <input
+                type="number"
+                min={0}
+                step={50}
+                value={config.usdReferencePerPax ?? ''}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setConfig((prev) => ({
+                    ...prev,
+                    usdReferencePerPax: val === '' ? undefined : Number(val),
+                  }));
+                }}
+                placeholder="5000"
+                className="w-full pl-11 pr-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-mono font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900/20"
+              />
+            </div>
           </div>
         </div>
 

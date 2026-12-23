@@ -9,6 +9,7 @@ export const RUTA_GLACIARES_BROCHURE: BrochureData = {
   vesselName: 'Yate Terranova · Hatteras 65 LRC',
   durationLabel: '5 Días · All-Inclusive',
   websiteDisplay: 'WWW.YATESCHILE.COM',
+  matchKeywords: ['glaciar', 'glaciares', 'beagle'],
   seo: {
     title: 'Ruta de los Glaciares — Expedición Canal Beagle · 5 Días',
     description:
@@ -376,6 +377,7 @@ export const RUTA_GLACIARES_BROCHURE: BrochureData = {
       pricingTitleLight: 'RESERVA TU',
       pricingTitleBold: 'TRAVESÍA',
       priceAmount: 5000,
+      usdReferenceAmount: 5000,
       currencyPrefix: 'US$',
       currencyCode: 'USD',
       priceSubtitle: 'POR PERSONA · IMPUESTOS INCLUIDOS',
