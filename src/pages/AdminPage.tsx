@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { InteractiveBrochureAdminCard } from '../components/admin/InteractiveBrochureAdminCard';
 import {
   Lock,
   LogOut,
@@ -1183,6 +1184,10 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
       description: effectiveDescription,
       brochureUrl: dep.brochureUrl || dep.brochure_url || '',
       brochure_url: dep.brochureUrl || dep.brochure_url || '',
+      interactiveBrochureEnabled:
+        dep.interactiveBrochureEnabled === true || dep.interactive_brochure_enabled === true,
+      interactiveBrochureSlug:
+        dep.interactiveBrochureSlug || dep.interactive_brochure_slug || 'ruta-de-los-glaciares',
       policyUrl: initialPolicyUrl,
       policy_url: initialPolicyUrl,
       allow_waitlist: dep.allow_waitlist !== false && dep.allowWaitlist !== false,
@@ -4196,6 +4201,8 @@ ${cust.notes || 'Sin notas adicionales.'}`;
         publicHighlights_en: translations.highlights_en || editingDeparture.highlights_en,
         publicIncludedServices: editingDeparture.includedServices,
         publicBrochureUrl: (editingDeparture as any).brochureUrl || (editingDeparture as any).brochure_url || '',
+        interactiveBrochureEnabled: Boolean((editingDeparture as any).interactiveBrochureEnabled),
+        interactiveBrochureSlug: (editingDeparture as any).interactiveBrochureSlug || 'ruta-de-los-glaciares',
         publicPolicyUrl: (editingDeparture as any).policyUrl || (editingDeparture as any).policy_url || '',
         publicPolicies: editPolicies,
         allowWaitlist: editingDeparture.allow_waitlist !== false && (editingDeparture as any).allowWaitlist !== false,
@@ -11106,6 +11113,8 @@ ${cust.notes || 'Sin notas adicionales.'}`;
                                           includedServices: (exp as any).includedServices || '',
                                           brochureUrl: (exp as any).brochureUrl || (exp as any).brochure_url || '',
                                           brochure_url: (exp as any).brochureUrl || (exp as any).brochure_url || '',
+                                          interactiveBrochureEnabled: Boolean((exp as any).interactiveBrochureEnabled || (exp as any).interactive_brochure_enabled),
+                                          interactiveBrochureSlug: (exp as any).interactiveBrochureSlug || (exp as any).interactive_brochure_slug || 'ruta-de-los-glaciares',
                                           policyUrl: (exp as any).policyUrl || (exp as any).policy_url || '',
                                           policy_url: (exp as any).policyUrl || (exp as any).policy_url || '',
                                           created_at: new Date().toISOString(),
@@ -17382,6 +17391,32 @@ ${cust.notes || 'Sin notas adicionales.'}`;
                         )}
                       </div>
                     )}
+
+                    {/* Separator to Interactive Digital Brochure */}
+                    <div className="pt-6 border-t border-slate-200" />
+
+                    {/* Section 1.5: Brochure Digital Interactivo (Web Responsivo) */}
+                    <InteractiveBrochureAdminCard
+                      departureId={editingDeparture.id}
+                      departurePdfUrl={currentBrochure}
+                      enabled={Boolean((editingDeparture as any).interactiveBrochureEnabled)}
+                      selectedSlug={(editingDeparture as any).interactiveBrochureSlug || 'ruta-de-los-glaciares'}
+                      onChangeEnabled={(nextEnabled) =>
+                        setEditingDeparture({
+                          ...editingDeparture,
+                          interactiveBrochureEnabled: nextEnabled,
+                          interactive_brochure_enabled: nextEnabled,
+                        })
+                      }
+                      onChangeSlug={(nextSlug) =>
+                        setEditingDeparture({
+                          ...editingDeparture,
+                          interactiveBrochureSlug: nextSlug,
+                          interactive_brochure_slug: nextSlug,
+                        })
+                      }
+                      onNotify={(msg, type) => triggerAlert(msg, type || 'info', 'Brochure Interactivo')}
+                    />
 
                     {/* Separator to Policies */}
                     <div className="pt-6 border-t border-slate-200" />

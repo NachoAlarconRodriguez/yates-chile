@@ -1,0 +1,456 @@
+import type { BrochureData } from '../../types/brochure';
+
+const BASE = '/brochures/ruta-de-los-glaciares';
+
+export const RUTA_GLACIARES_BROCHURE: BrochureData = {
+  slug: 'ruta-de-los-glaciares',
+  name: 'Ruta de los Glaciares',
+  shortTitle: 'Ruta de los Glaciares',
+  vesselName: 'Yate Terranova · Hatteras 65 LRC',
+  durationLabel: '5 Días · All-Inclusive',
+  websiteDisplay: 'WWW.YATESCHILE.COM',
+  seo: {
+    title: 'Ruta de los Glaciares — Expedición Canal Beagle · 5 Días',
+    description:
+      'Cinco días de navegación privada entre glaciares milenarios, fiordos australes y vida marina a bordo del Yate Terranova (Hatteras 65 LRC) desde Puerto Williams.',
+    canonicalPath: '/brochure/ruta-de-los-glaciares',
+    ogImage: 'https://yateschile.cl/brochures/ruta-de-los-glaciares/og-cover.jpg',
+    ogImageAlt: 'Ruta de los Glaciares — Expedición privada en el Canal Beagle a bordo del Yate Terranova',
+  },
+  whatsappBaseMessage:
+    'Hola, acabo de revisar el brochure digital de la expedición *Ruta de los Glaciares (5 días a bordo del Yate Terranova)* y me gustaría consultar disponibilidad y fechas.',
+  sections: [
+    {
+      id: 'portada',
+      type: 'cover',
+      folio: '01',
+      shortLabel: 'Portada',
+      footerLabel: 'YATES CHILE · RUTA DE LOS GLACIARES',
+      eyebrow: 'EXPEDICIÓN CANAL BEAGLE · 5 DÍAS',
+      titleLight: 'RUTA DE LOS',
+      titleBold: 'GLACIARES',
+      locationLine: 'ZARPE Y RETORNO DESDE PUERTO WILLIAMS',
+      summary:
+        'Cinco días de navegación privada entre glaciares milenarios, fiordos australes y vida marina a bordo del Yate Terranova.',
+      coordinates: "54° 56' S · 67° 37' W",
+      regionLine: 'CANAL BEAGLE · PATAGONIA AUSTRAL',
+      brandTitle: 'YATES CHILE',
+      brandSubtitle: 'EXPEDICIONES MARÍTIMAS',
+      metrics: [
+        { label: 'DURACIÓN', value: '5 Días · All-Inclusive', shortValue: '5 Días' },
+        { label: 'EMBARCACIÓN', value: 'Yate Terranova · Hatteras 65 LRC', shortValue: "Terranova 65'" },
+        { label: 'EXCLUSIVIDAD', value: 'Máximo 6 Huéspedes', shortValue: 'Máx. 6 Huéspedes' },
+        { label: 'A BORDO', value: 'Tripulación & Chef Dedicado', shortValue: 'Tripulación & Chef' },
+      ],
+      media: {
+        src: `${BASE}/cover-desktop.webp`,
+        mobileSrc: `${BASE}/cover-mobile.webp`,
+        alt: 'Viajero contemplando el murallón glaciar en la Patagonia Austral',
+        objectPosition: 'center center',
+      },
+    },
+    {
+      id: 'expedicion',
+      type: 'editorial-split',
+      folio: '02',
+      shortLabel: 'La Expedición',
+      footerLabel: 'YATES CHILE · RUTA DE LOS GLACIARES',
+      chapterNumber: '01',
+      eyebrow: '01 · LA EXPEDICIÓN',
+      titleLight: 'Entre glaciares',
+      titleBold: 'y canales australes',
+      paragraphs: [
+        {
+          segments: [
+            { text: 'Cinco días de navegación privada por la Patagonia austral, surcando paisajes de hielo milenario y la posibilidad de ' },
+            { text: 'avistar cetáceos en su hábitat natural.', bold: true },
+          ],
+        },
+        {
+          segments: [
+            { text: 'Una travesía inspirada en los grandes navegantes, por las mismas aguas que exploraron ' },
+            { text: 'Robert Fitz Roy y Charles Darwin', bold: true },
+            { text: ', donde los fiordos y paredes glaciares aún despiertan el asombro de quienes llegan únicamente por mar.' },
+          ],
+        },
+        {
+          segments: [
+            { text: 'Todo vivido desde la serenidad del ' },
+            { text: 'Yate Terranova', bold: true },
+            { text: ', con tripulación experta y chef a bordo dedicados a un grupo íntimo de máximo seis viajeros.' },
+          ],
+        },
+      ],
+      stats: [
+        { value: "54°56'S", label: 'PUERTO WILLIAMS' },
+        { value: '05 Días', label: 'CANAL BEAGLE' },
+      ],
+      barcodeLabel: 'CORDILLERA DARWIN · CL',
+      verticalWord: 'BEAGLE',
+      photoPill: 'CANAL BEAGLE · CORDILLERA DARWIN',
+      media: {
+        src: `${BASE}/beagle-observer.webp`,
+        alt: 'Fotógrafo observando el Canal Beagle y montañas australes desde la costa patagónica',
+        caption: 'Canal Beagle · Cordillera Darwin',
+        subcaption: 'Navegación privada por aguas históricas de Fitz Roy y Darwin',
+      },
+    },
+    {
+      id: 'embarcacion',
+      type: 'vessel-spec',
+      folio: '03',
+      shortLabel: 'Yate Terranova',
+      footerLabel: 'YATES CHILE · YATE TERRANOVA',
+      chapterNumber: '02',
+      eyebrow: '02 · LA EMBARCACIÓN',
+      titleLight: 'YATE',
+      titleBold: 'TERRANOVA',
+      subtitle: 'HATTERAS 65 LRC · LONG RANGE CRUISER DE EXPEDICIÓN',
+      intro:
+        'Concebido para travesías oceánicas de largo alcance, el Terranova combina solidez marinera clásica con el confort silencioso de un yate privado diseñado para los canales más australes del planeta.',
+      specs: [
+        {
+          label: 'ESTABILIDAD',
+          value: 'Estabilizadores giroscópicos que reducen el balanceo',
+          detail: 'Tecnología de estabilización activa para disfrutar una navegación serena incluso en canales abiertos del Beagle.',
+        },
+        {
+          label: 'ACOMODACIÓN',
+          value: '4 cabinas privadas con baño en suite',
+          detail: 'Interiores en maderas nobles, ropa de cama náutica y privacidad absoluta para cada viajero.',
+        },
+        {
+          label: 'FLYBRIDGE & SALÓN',
+          value: 'Salón interior, comedor y flybridge panorámico',
+          detail: 'Múltiples espacios sociales climatizados y cubierta alta en 360° ideal para avistamiento de glaciares y fauna.',
+        },
+        {
+          label: 'AUTONOMÍA',
+          value: '65 pies de eslora equipados para aguas australes',
+          detail: 'Casco Long Range Cruiser de alta resistencia, diseñado para expediciones prolongadas en el extremo sur.',
+        },
+      ],
+      highlightPrimary: '65',
+      highlightSecondary: '06',
+      highlightCaption: 'PIES DE ESLORA · MÁX. HUÉSPEDES',
+      highlightDescription: [
+        { text: 'Espacios generosos para un grupo acotado de hasta ' },
+        { text: '6 viajeros', bold: true },
+        { text: ', asegurando privacidad, silencio y servicio personalizado en cada milla.' },
+      ],
+      media: {
+        src: `${BASE}/terranova-bow.webp`,
+        alt: 'Yate Terranova Hatteras 65 LRC fondeado frente a bosques patagónicos',
+        caption: 'Yate Terranova · Hatteras 65 LRC',
+        subcaption: 'Long Range Cruiser de expedición austral',
+      },
+    },
+    {
+      id: 'hospitalidad',
+      type: 'gallery-editorial',
+      theme: 'dark',
+      folio: '04',
+      shortLabel: 'Hospitalidad',
+      footerLabel: 'YATES CHILE · SERVICIO ALL-INCLUSIVE',
+      chapterNumber: '03',
+      eyebrow: '03 · SERVICIO ALL-INCLUSIVE',
+      titleLight: 'Hospitalidad en el',
+      titleBold: 'fin del mundo',
+      items: [
+        {
+          number: '01',
+          title: 'Tripulación & Chef a Bordo',
+          description: [
+            { text: 'Todas las comidas preparadas diariamente a bordo y selección completa de bebidas, ' },
+            { text: 'incluidas las alcohólicas.', bold: true },
+          ],
+          linkedPhotoIndex: 0,
+        },
+        {
+          number: '02',
+          title: 'Salón, Comedor & Flybridge',
+          description: [
+            { text: 'Relájate en el salón interior, comparte la mesa en el comedor y contempla los canales australes desde el ' },
+            { text: 'flybridge panorámico.', bold: true },
+          ],
+          linkedPhotoIndex: 1,
+        },
+        {
+          number: '03',
+          title: 'Descanso Estabilizado',
+          description: [
+            { text: 'Cuatro cabinas con baño privado en maderas nobles y estabilizadores giroscópicos para una navegación serena.' },
+          ],
+          linkedPhotoIndex: 2,
+        },
+      ],
+      footerMeta: 'TODO INCLUIDO A BORDO · MÁXIMO 6 HUÉSPEDES',
+      photos: [
+        {
+          src: `${BASE}/seno-pia-icebergs.webp`,
+          alt: 'Témpanos flotando en las aguas calmas del Seno Pía',
+          code: '01',
+          caption: 'TÉMPANOS · SENO PÍA',
+          subcaption: 'Navegación pausada entre hielos milenarios',
+        },
+        {
+          src: `${BASE}/cabina-doble.webp`,
+          alt: 'Cabina doble en suite del Yate Terranova en maderas nobles',
+          code: '02',
+          caption: 'CABINA DOBLE EN SUITE',
+          subcaption: 'Maderas nobles, baño privado y descanso silencioso',
+        },
+        {
+          src: `${BASE}/cabina-twin.webp`,
+          alt: 'Cabina twin en suite del Yate Terranova',
+          code: '03',
+          caption: 'CABINA TWIN EN SUITE',
+          subcaption: 'Dos camas independientes con baño privado a bordo',
+        },
+      ],
+    },
+    {
+      id: 'ruta',
+      type: 'route-overview',
+      folio: '05',
+      shortLabel: 'La Ruta',
+      footerLabel: 'YATES CHILE · RUTA & NAVEGACIÓN',
+      chapterNumber: '04',
+      eyebrow: '04 · RUTA & NAVEGACIÓN',
+      titleLight: 'Avenida de los',
+      titleBold: 'Glaciares',
+      intro:
+        'Zarparemos desde Puerto Williams para recorrer el mítico Canal Beagle entre montañas, bosques y aguas profundas, adentrándonos en el Seno Pía frente a los glaciares Francia, Alemania e Italia.',
+      routeTrail: ["PUERTO WILLIAMS 54° 56' S", 'CANAL BEAGLE', "SENO PÍA 54° 47' S"],
+      regionBadge: 'CORDILLERA DARWIN · 5 DÍAS',
+      bannerMedia: {
+        src: `${BASE}/cordillera-darwin-banner.webp`,
+        alt: 'Glaciares descendiendo desde la Cordillera Darwin hacia el fiordo austral',
+        caption: 'Avenida de los Glaciares · Cordillera Darwin',
+        subcaption: 'Glaciares Francia, Alemania e Italia',
+      },
+      stages: [
+        {
+          number: '01',
+          phase: 'Zarpe',
+          title: 'PUERTO WILLIAMS',
+          description: 'Salida desde la ciudad más austral del mundo hacia el mítico Canal Beagle.',
+          coordinates: "54° 56' S · 67° 37' W",
+          highlights: [
+            'Bienvenida a bordo del Yate Terranova y briefing náutico con el capitán.',
+            'Inicio de navegación por el Canal Beagle rodeado de cumbres fueguinas.',
+          ],
+        },
+        {
+          number: '02',
+          phase: 'Fiordos',
+          title: 'SENO PÍA & GLACIARES',
+          description: 'Navegación frente a los glaciares Francia, Alemania e Italia desde Cordillera Darwin.',
+          coordinates: "54° 47' S · 69° 39' W",
+          highlights: [
+            'Travesía por la célebre Avenida de los Glaciares y cascadas de deshielo.',
+            'Noche al fondeo frente al imponente murallón azul del Glaciar Pía.',
+          ],
+          featured: true,
+        },
+        {
+          number: '03',
+          phase: 'Retorno',
+          title: 'CALETA OLLA',
+          description: 'Fondeo resguardado entre bosques australes antes del regreso a Puerto Williams.',
+          coordinates: "54° 56' S · 69° 09' W",
+          highlights: [
+            'Abrigo natural entre bosques de lengas moldeados por el viento austral.',
+            'Navegación serena de regreso hacia Puerto Williams con cena de cierre a bordo.',
+          ],
+        },
+      ],
+      includesTitle: 'EL PROGRAMA INCLUYE',
+      includes: [
+        '5 días a bordo del Yate Terranova (Hatteras 65 LRC)',
+        'Todas las comidas y bebidas, incluidas alcohólicas',
+        'Tripulación dedicada y chef privado a bordo',
+        'Apoyo en logística de llegada y salida a Puerto Williams',
+      ],
+      excludesTitle: 'NO INCLUYE',
+      excludes: ['Traslados aéreos o terrestres hacia ni desde Puerto Williams.'],
+    },
+    {
+      id: 'fondeos',
+      type: 'gallery-editorial',
+      theme: 'light',
+      folio: '06',
+      shortLabel: 'Fondeos',
+      footerLabel: 'YATES CHILE · FONDEOS MEMORABLES',
+      chapterNumber: '05',
+      eyebrow: '05 · FONDEOS MEMORABLES',
+      titleLight: 'Glaciar Pía',
+      titleBold: '& Caleta Olla',
+      items: [
+        {
+          number: '01',
+          title: 'Noche frente al Glaciar Pía',
+          description: [
+            { text: 'Desde cubierta verás cómo el atardecer transforma los azules del hielo y el murallón se refleja en el agua, con el posible estruendo de un desprendimiento.' },
+          ],
+          linkedPhotoIndex: 0,
+        },
+        {
+          number: '02',
+          title: 'Hielo Vivo · Cordillera Darwin',
+          description: [
+            { text: 'Cascadas de deshielo y paredes de granito cayendo directo hacia el fiordo entre montañas y bosques subantárticos.' },
+          ],
+          linkedPhotoIndex: 1,
+        },
+        {
+          number: '03',
+          title: 'Refugio en Caleta Olla',
+          description: [
+            { text: 'Un rincón resguardado entre bosques australes esculpidos por el viento antes de emprender el regreso a Puerto Williams.' },
+          ],
+          linkedPhotoIndex: 2,
+        },
+      ],
+      footnote:
+        '* Itinerario referencial. Los fondeos y desembarcos se ajustan a las condiciones meteorológicas y marítimas.',
+      photos: [
+        {
+          src: `${BASE}/glaciar-pia-wall.webp`,
+          alt: 'Murallón del Glaciar Pía cayendo sobre las aguas del Seno Pía',
+          code: '01',
+          caption: 'MURALLÓN GLACIAR PÍA',
+          subcaption: 'SENO PÍA',
+        },
+        {
+          src: `${BASE}/darwin-waterfall.webp`,
+          alt: 'Cascada de deshielo entre hielo glaciar y paredes de granito en Cordillera Darwin',
+          code: '02',
+          caption: 'CORDILLERA DARWIN',
+          subcaption: 'DESHIELO',
+        },
+        {
+          src: `${BASE}/caleta-olla-forest.webp`,
+          alt: 'Bosques subantárticos esculpidos por el viento en Caleta Olla',
+          code: '03',
+          caption: 'BOSQUES AUSTRALES',
+          subcaption: 'CALETA OLLA',
+        },
+      ],
+    },
+    {
+      id: 'tarifa',
+      type: 'pricing-conditions',
+      folio: '07',
+      shortLabel: 'Tarifa & Políticas',
+      footerLabel: 'YATES CHILE · TARIFA & CONDICIONES',
+      chapterNumber: '06',
+      policiesEyebrow: '06 · LOGÍSTICA & CONDICIONES',
+      policiesTitleLight: 'RESERVAS',
+      policiesTitleBold: 'Y POLÍTICAS',
+      policiesParagraphs: [
+        {
+          segments: [
+            { text: 'Apoyamos en la ' },
+            { text: 'coordinación integral de la logística del viaje', bold: true },
+            { text: ', incluida la planificación de tu llegada y salida de Puerto Williams. El valor del programa no incluye los traslados hacia ni desde Puerto Williams.' },
+          ],
+        },
+        {
+          emphasis: true,
+          segments: [{ text: 'En caso de cancelación por parte del pasajero, el monto pagado no será reembolsado.', bold: true }],
+        },
+        {
+          segments: [
+            { text: 'Si el zarpe se cancela definitivamente debido a condiciones del mar o del tiempo, el monto pagado no será reembolsado. Según las circunstancias y la disponibilidad, la organización podrá ofrecer un ' },
+            { text: 'crédito para una futura expedición.', bold: true },
+          ],
+        },
+      ],
+      operationEyebrow: 'OPERACIÓN AUSTRAL',
+      operationMetrics: [
+        { value: '06', unit: 'personas', label: 'CAPACIDAD MÁXIMA POR GRUPO' },
+        { value: '05', unit: 'días', label: 'ZARPE Y RETORNO PUERTO WILLIAMS' },
+      ],
+      pricingEyebrow: 'TARIFA & RESERVA',
+      pricingTitleLight: 'RESERVA TU',
+      pricingTitleBold: 'TRAVESÍA',
+      priceAmount: 5000,
+      currencyPrefix: 'US$',
+      currencyCode: 'USD',
+      priceSubtitle: 'POR PERSONA · IMPUESTOS INCLUIDOS',
+      priceDescription: 'Programa all-inclusive a bordo del Yate Terranova con tripulación, chef, comidas y bebidas.',
+      maxGuests: 6,
+      depositPercent: 50,
+      steps: [
+        {
+          number: '01',
+          title: 'RESERVA',
+          description: [
+            { text: 'Se confirma con el abono del ' },
+            { text: '50% del pago.', bold: true },
+          ],
+        },
+        {
+          number: '02',
+          title: 'SALDO',
+          description: [
+            { text: 'El ' },
+            { text: '50% restante', bold: true },
+            { text: ' dos meses antes de la expedición.' },
+          ],
+        },
+        {
+          number: '03',
+          title: 'EXCLUSIVIDAD',
+          description: [
+            { text: 'Grupos privados de hasta ' },
+            { text: '6 personas', bold: true },
+            { text: ' por zarpe.' },
+          ],
+        },
+      ],
+      mobileDividerMedia: {
+        src: `${BASE}/patagonia-peak-band.webp`,
+        alt: 'Cumbre nevada de granito en la Cordillera Darwin',
+      },
+      pricingFooterMeta: 'CANAL BEAGLE · 5 DÍAS',
+    },
+    {
+      id: 'contacto',
+      type: 'closing-contact',
+      folio: '08',
+      shortLabel: 'Contacto',
+      footerLabel: 'YATES CHILE · RUTA DE LOS GLACIARES',
+      eyebrow: 'YATES CHILE · RUTA DE LOS GLACIARES',
+      titleLight: 'EL FIN DEL MUNDO',
+      titleBold: 'SE DESCUBRE POR MAR.',
+      welcomeLine: 'BIENVENIDO A BORDO DEL TERRANOVA.',
+      contacts: [
+        {
+          name: 'EVELYN',
+          email: 'evelyn@yateschile.com',
+          phoneDisplay: '+56 9 5149 3394',
+          whatsappDigits: '56951493394',
+        },
+        {
+          name: 'PABLO',
+          email: 'pablo@yateschile.com',
+          phoneDisplay: '+56 9 8131 2920',
+          whatsappDigits: '56981312920',
+        },
+      ],
+      instagramHandle: '@vegvisir_sailing',
+      instagramUrl: 'https://www.instagram.com/vegvisir_sailing',
+      websiteDisplay: 'yateschile.com',
+      websiteUrl: 'https://yateschile.cl',
+      coordinates: "54° 56' S · 67° 37' W",
+      regionFooter: 'PUERTO WILLIAMS · CANAL BEAGLE · PATAGONIA',
+      media: {
+        src: `${BASE}/closing-desktop.webp`,
+        mobileSrc: `${BASE}/closing-mobile.webp`,
+        alt: 'Atardecer dorado sobre montañas nevadas y aguas del Canal Beagle',
+      },
+    },
+  ],
+};

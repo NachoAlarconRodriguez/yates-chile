@@ -18,6 +18,10 @@ export type DepartureRow = Database['public']['Tables']['expedition_departures']
   tempEstimate?: string;
   brochureUrl?: string;
   brochure_url?: string;
+  interactiveBrochureEnabled?: boolean;
+  interactive_brochure_enabled?: boolean;
+  interactiveBrochureSlug?: string;
+  interactive_brochure_slug?: string;
   policyUrl?: string;
   policy_url?: string;
   bestViewTime?: string;
@@ -150,6 +154,8 @@ export interface PublicExpedition {
   bestViewTime?: string;
   tempEstimate?: string;
   brochureUrl?: string;
+  interactiveBrochureEnabled?: boolean;
+  interactiveBrochureSlug?: string;
   policyUrl?: string;
   status: 'scheduled' | 'guaranteed' | 'completed' | 'cancelled';
   isFeatured?: boolean;
@@ -711,6 +717,8 @@ export const expeditionService = {
             highlights: meta.highlights,
             includedServices: meta.includedServices,
             brochureUrl: meta.brochureUrl || meta.brochure_url,
+            interactiveBrochureEnabled: meta.interactiveBrochureEnabled === true || meta.interactive_brochure_enabled === true,
+            interactiveBrochureSlug: meta.interactiveBrochureSlug || meta.interactive_brochure_slug || '',
             totalSlots: meta.totalSlots !== undefined ? Number(meta.totalSlots) : undefined,
             availableSlots: meta.availableSlots !== undefined ? Number(meta.availableSlots) : undefined,
             status: meta.status,
@@ -764,6 +772,10 @@ export const expeditionService = {
         tempEstimate: cloud?.tempEstimate || e.tempEstimate,
         brochureUrl: cloud?.brochureUrl || e.brochureUrl || (e as any).brochure_url,
         brochure_url: cloud?.brochureUrl || e.brochureUrl || (e as any).brochure_url,
+        interactiveBrochureEnabled: cloud?.interactiveBrochureEnabled !== undefined ? cloud.interactiveBrochureEnabled : Boolean(e.interactiveBrochureEnabled),
+        interactive_brochure_enabled: cloud?.interactiveBrochureEnabled !== undefined ? cloud.interactiveBrochureEnabled : Boolean(e.interactiveBrochureEnabled),
+        interactiveBrochureSlug: cloud?.interactiveBrochureSlug || e.interactiveBrochureSlug || '',
+        interactive_brochure_slug: cloud?.interactiveBrochureSlug || e.interactiveBrochureSlug || '',
         policyUrl: cloud?.policyUrl || e.policyUrl || (e as any).policy_url,
         policy_url: cloud?.policyUrl || e.policyUrl || (e as any).policy_url,
         bestViewTime: e.bestViewTime,
@@ -906,6 +918,10 @@ export const expeditionService = {
             includedServices: cloud?.includedServices || matchedLocal?.includedServices,
             brochureUrl: cloud?.brochureUrl || matchedLocal?.brochureUrl || (d as any).brochure_url,
             brochure_url: cloud?.brochureUrl || matchedLocal?.brochureUrl || (d as any).brochure_url,
+            interactiveBrochureEnabled: cloud?.interactiveBrochureEnabled !== undefined ? cloud.interactiveBrochureEnabled : Boolean(matchedLocal?.interactiveBrochureEnabled),
+            interactive_brochure_enabled: cloud?.interactiveBrochureEnabled !== undefined ? cloud.interactiveBrochureEnabled : Boolean(matchedLocal?.interactiveBrochureEnabled),
+            interactiveBrochureSlug: cloud?.interactiveBrochureSlug || matchedLocal?.interactiveBrochureSlug || '',
+            interactive_brochure_slug: cloud?.interactiveBrochureSlug || matchedLocal?.interactiveBrochureSlug || '',
             policies: cloud?.policies || matchedLocal?.policies || DEFAULT_EXPEDITION_POLICIES,
             policyUrl: cloud?.policyUrl || matchedLocal?.policyUrl || (d as any).policy_url || (d as any).policyUrl,
             policy_url: cloud?.policyUrl || matchedLocal?.policyUrl || (d as any).policy_url || (d as any).policyUrl,
@@ -984,6 +1000,8 @@ export const expeditionService = {
             includedServices: meta.includedServices,
             includedServices_en: meta.includedServices_en,
             brochureUrl: meta.brochureUrl || meta.brochure_url,
+            interactiveBrochureEnabled: meta.interactiveBrochureEnabled === true || meta.interactive_brochure_enabled === true,
+            interactiveBrochureSlug: meta.interactiveBrochureSlug || meta.interactive_brochure_slug || '',
             totalSlots: meta.totalSlots !== undefined ? Number(meta.totalSlots) : undefined,
             availableSlots: meta.availableSlots !== undefined ? Number(meta.availableSlots) : undefined,
             status: meta.status,
@@ -1143,6 +1161,8 @@ export const expeditionService = {
             includedServices: cloud?.includedServices || matchedLocal?.includedServices,
             brochureUrl: cloud?.brochureUrl || matchedLocal?.brochureUrl || (d as any).brochure_url,
             brochure_url: cloud?.brochureUrl || matchedLocal?.brochureUrl || (d as any).brochure_url,
+            interactiveBrochureEnabled: cloud?.interactiveBrochureEnabled !== undefined ? cloud.interactiveBrochureEnabled : Boolean(matchedLocal?.interactiveBrochureEnabled),
+            interactiveBrochureSlug: cloud?.interactiveBrochureSlug || matchedLocal?.interactiveBrochureSlug || '',
             policyUrl: cloud?.policyUrl || matchedLocal?.policyUrl || (d as any).policy_url || (d as any).policyUrl,
             policy_url: cloud?.policyUrl || matchedLocal?.policyUrl || (d as any).policy_url || (d as any).policyUrl,
             policies: cloud?.policies || matchedLocal?.policies || DEFAULT_EXPEDITION_POLICIES,
@@ -1170,6 +1190,8 @@ export const expeditionService = {
               highlights_en: cloud?.highlights_en || l.highlights_en,
               vessel: vName,
               vesselId: targetVesselId,
+              interactiveBrochureEnabled: cloud?.interactiveBrochureEnabled !== undefined ? cloud.interactiveBrochureEnabled : Boolean(l.interactiveBrochureEnabled),
+              interactiveBrochureSlug: cloud?.interactiveBrochureSlug || l.interactiveBrochureSlug || '',
               isFeatured: effectiveFeaturedSet.has(l.id) || cloud?.isFeatured === true || l.isFeatured === true,
               allowWaitlist: cloud?.allowWaitlist !== undefined ? cloud.allowWaitlist : (l.allowWaitlist !== undefined ? l.allowWaitlist : true),
             };
@@ -1196,6 +1218,8 @@ export const expeditionService = {
           ...c,
           vessel: vName,
           vesselId: targetVesselId,
+          interactiveBrochureEnabled: cloud?.interactiveBrochureEnabled !== undefined ? cloud.interactiveBrochureEnabled : Boolean(c.interactiveBrochureEnabled),
+          interactiveBrochureSlug: cloud?.interactiveBrochureSlug || c.interactiveBrochureSlug || '',
           isFeatured: effectiveFeaturedSet.has(c.id) || cloud?.isFeatured === true || c.isFeatured === true,
           policies: c.policies || DEFAULT_EXPEDITION_POLICIES,
           allowWaitlist: cloud?.allowWaitlist !== undefined ? cloud.allowWaitlist : (c.allowWaitlist !== undefined ? c.allowWaitlist : true),
@@ -1957,6 +1981,8 @@ export const expeditionService = {
       publicHighlights_en?: string;
       publicIncludedServices?: string;
       publicBrochureUrl?: string;
+      interactiveBrochureEnabled?: boolean;
+      interactiveBrochureSlug?: string;
       publicPolicyUrl?: string;
       publicPolicies?: ExpeditionPolicySection[] | string;
       allowWaitlist?: boolean;
@@ -2066,6 +2092,8 @@ export const expeditionService = {
             includedServices: params.publicIncludedServices !== undefined ? params.publicIncludedServices : e.includedServices,
             brochureUrl: params.publicBrochureUrl !== undefined ? params.publicBrochureUrl : e.brochureUrl,
             brochure_url: params.publicBrochureUrl !== undefined ? params.publicBrochureUrl : (e as any).brochure_url,
+            interactiveBrochureEnabled: params.interactiveBrochureEnabled !== undefined ? params.interactiveBrochureEnabled : Boolean(e.interactiveBrochureEnabled),
+            interactiveBrochureSlug: params.interactiveBrochureSlug !== undefined ? params.interactiveBrochureSlug : (e.interactiveBrochureSlug || ''),
             policyUrl: params.publicPolicyUrl !== undefined ? params.publicPolicyUrl : (e.policyUrl || (e as any).policy_url),
             policy_url: params.publicPolicyUrl !== undefined ? params.publicPolicyUrl : (e.policyUrl || (e as any).policy_url),
             policies: params.publicPolicies !== undefined ? params.publicPolicies : (e as any).policies,
@@ -2118,6 +2146,8 @@ export const expeditionService = {
           includedServices: params.publicIncludedServices,
           brochureUrl: params.publicBrochureUrl,
           brochure_url: params.publicBrochureUrl,
+          interactiveBrochureEnabled: Boolean(params.interactiveBrochureEnabled),
+          interactiveBrochureSlug: params.interactiveBrochureSlug || '',
           policyUrl: params.publicPolicyUrl,
           policy_url: params.publicPolicyUrl,
           policies: params.publicPolicies !== undefined ? params.publicPolicies : DEFAULT_EXPEDITION_POLICIES,
@@ -2177,6 +2207,14 @@ export const expeditionService = {
         if (params.publicHighlights_en !== undefined) metaPayload.highlights_en = params.publicHighlights_en;
         if (params.publicIncludedServices !== undefined) metaPayload.includedServices = params.publicIncludedServices;
         if (params.publicBrochureUrl !== undefined) metaPayload.brochureUrl = params.publicBrochureUrl;
+        if (params.interactiveBrochureEnabled !== undefined) {
+          metaPayload.interactiveBrochureEnabled = params.interactiveBrochureEnabled;
+          metaPayload.interactive_brochure_enabled = params.interactiveBrochureEnabled;
+        }
+        if (params.interactiveBrochureSlug !== undefined) {
+          metaPayload.interactiveBrochureSlug = params.interactiveBrochureSlug;
+          metaPayload.interactive_brochure_slug = params.interactiveBrochureSlug;
+        }
         if (params.publicPolicyUrl !== undefined) {
           metaPayload.policyUrl = params.publicPolicyUrl;
           metaPayload.policy_url = params.publicPolicyUrl;

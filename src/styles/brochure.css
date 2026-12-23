@@ -1,0 +1,113 @@
+/* ==========================================================================
+   INTERACTIVE BROCHURE EDITORIAL SYSTEM — YATES CHILE
+   Scoped strictly to `.brochure-shell` so global site styles remain untouched.
+   Faithfully replicates the Horizontal (16:9) & Vertical (A4) PDF brochures.
+   ========================================================================== */
+
+.brochure-shell {
+  --b-abyss: #0d1c2e;
+  --b-navy: #132537;
+  --b-navy-ink: #142537;
+  --b-ivory: #faf9f5;
+  --b-pure: #ffffff;
+  --b-stone: #ecece7;
+  --b-bronze: #8e6b3e;
+  --b-gold: #c8a97e;
+  --b-slate: #334150;
+  --b-slate-muted: #52606d;
+  --b-hairline-light: rgba(20, 37, 55, 0.14);
+  --b-hairline-dark: rgba(255, 255, 255, 0.14);
+  --b-hairline-gold: rgba(200, 169, 126, 0.45);
+  --b-font-display: 'Fraunces', Georgia, 'Times New Roman', serif;
+  --b-font-sans: 'Montserrat', 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+
+  background-color: var(--b-abyss);
+  color: var(--b-navy-ink);
+  font-family: var(--b-font-sans) !important;
+  font-size: 16px;
+  line-height: 1.65;
+  overflow-x: clip;
+}
+
+.brochure-shell *,
+.brochure-shell *::before,
+.brochure-shell *::after {
+  font-family: var(--b-font-sans);
+}
+
+/* Override global globals.css `!important` serif reset ONLY inside brochure display typography */
+.brochure-shell .brochure-display,
+.brochure-shell h1.brochure-display,
+.brochure-shell h2.brochure-display,
+.brochure-shell h3.brochure-display,
+.brochure-shell span.brochure-display {
+  font-family: var(--b-font-display) !important;
+  font-variation-settings: 'opsz' 72, 'SOFT' 50;
+  letter-spacing: -0.02em;
+}
+
+.brochure-shell .brochure-display-light {
+  font-family: var(--b-font-display) !important;
+  font-variation-settings: 'opsz' 72, 'SOFT' 50;
+  font-weight: 300;
+  letter-spacing: -0.015em;
+}
+
+.brochure-shell .brochure-display-black {
+  font-family: var(--b-font-display) !important;
+  font-variation-settings: 'opsz' 72, 'SOFT' 50;
+  font-weight: 900;
+  letter-spacing: -0.025em;
+}
+
+.brochure-shell .brochure-ghost-num {
+  font-family: var(--b-font-display) !important;
+  font-variation-settings: 'opsz' 144, 'SOFT' 30;
+  font-weight: 300;
+  line-height: 0.9;
+  user-select: none;
+  pointer-events: none;
+}
+
+.brochure-shell .brochure-eyebrow {
+  font-family: var(--b-font-sans) !important;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+}
+
+.brochure-shell .brochure-meta {
+  font-family: var(--b-font-sans) !important;
+  font-size: 0.6875rem;
+  font-weight: 500;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+.brochure-shell .brochure-vertical-word {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  font-family: var(--b-font-display) !important;
+  font-variation-settings: 'opsz' 144, 'SOFT' 50;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  line-height: 0.85;
+  user-select: none;
+}
+
+/* Smooth focus ring for accessibility */
+.brochure-shell :focus-visible {
+  outline: 2px solid var(--b-gold);
+  outline-offset: 2px;
+}
+
+/* Respect reduced motion preferences */
+@media (prefers-reduced-motion: reduce) {
+  .brochure-shell * {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

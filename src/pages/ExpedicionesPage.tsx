@@ -219,7 +219,7 @@ const getExpeditionOverview = (exp: Expedition, t: (es: string, en: string) => s
   return overview;
 };
 
-export const ExpedicionesPage: React.FC<ExpedicionesPageProps> = ({ onNavigate: _onNavigate, currentPath }) => {
+export const ExpedicionesPage: React.FC<ExpedicionesPageProps> = ({ onNavigate, currentPath }) => {
   const { expeditions, loading } = useExpeditions();
   const { language, t } = useLanguage();
   const isEn = language === 'EN';
@@ -621,6 +621,20 @@ export const ExpedicionesPage: React.FC<ExpedicionesPageProps> = ({ onNavigate: 
 
               {/* Desktop Left-Column CTAs */}
               <div className="relative z-10 pt-3.5 sm:pt-4 border-t border-white/10 space-y-2 hidden md:block mt-4">
+                {selectedExpedition.interactiveBrochureEnabled && selectedExpedition.interactiveBrochureSlug && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const targetSlug = selectedExpedition.interactiveBrochureSlug;
+                      setSelectedExpedition(null);
+                      onNavigate(`/brochure/${targetSlug}`);
+                    }}
+                    className="w-full bg-gradient-to-r from-[#c8a97e] to-[#d9bf98] hover:from-[#d4b88e] hover:to-[#e5cda8] text-[#0d1c2e] font-bold py-2.5 rounded-xl transition text-xs shadow-lg flex items-center justify-center gap-2 cursor-pointer hover:scale-[1.02]"
+                  >
+                    <Sparkles className="w-3.5 h-3.5 text-[#0d1c2e]" />
+                    <span>{t('Ver Brochure Interactivo', 'View Interactive Brochure')}</span>
+                  </button>
+                )}
                 {isExpeditionSoldOut(selectedExpedition) ? (
                   <>
                     {/* Botón 1: Descargar Brochure en PDF */}
@@ -743,6 +757,21 @@ export const ExpedicionesPage: React.FC<ExpedicionesPageProps> = ({ onNavigate: 
 
             {/* Mobile Sticky Bottom CTA Bar */}
             <div className="md:hidden sticky bottom-0 z-40 bg-white/95 backdrop-blur-md p-3 border-t border-slate-200 flex items-center gap-2 shrink-0">
+              {selectedExpedition.interactiveBrochureEnabled && selectedExpedition.interactiveBrochureSlug && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const targetSlug = selectedExpedition.interactiveBrochureSlug;
+                    setSelectedExpedition(null);
+                    onNavigate(`/brochure/${targetSlug}`);
+                  }}
+                  className="flex-1 bg-gradient-to-r from-[#c8a97e] to-[#d9bf98] active:brightness-95 text-[#0d1c2e] font-bold py-3 px-2 rounded-xl text-xs flex items-center justify-center gap-1.5 transition shadow-xs cursor-pointer"
+                >
+                  <Sparkles className="w-4 h-4 text-[#0d1c2e] shrink-0" />
+                  <span className="truncate">{t('Brochure Digital', 'Interactive')}</span>
+                </button>
+              )}
+
               <button
                 type="button"
                 onClick={() => handleDownloadExpeditionBrochure(selectedExpedition)}

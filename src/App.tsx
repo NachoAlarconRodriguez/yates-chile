@@ -61,6 +61,8 @@ import {
   CONTACT_SCHEMA,
 } from './components/seo/SEOHead';
 
+import { getBrochureBySlug } from './data/brochures';
+
 // Lazy-loaded pages for optimal bundle code-splitting
 const HomePage = lazy(() => import('./pages/HomePage').then((m) => ({ default: m.HomePage })));
 const LodgePage = lazy(() => import('./pages/LodgePage').then((m) => ({ default: m.LodgePage })));
@@ -70,6 +72,7 @@ const AdminPage = lazy(() => import('./pages/AdminPage').then((m) => ({ default:
 const VegvisirDetailPage = lazy(() => import('./pages/VegvisirDetailPage').then((m) => ({ default: m.VegvisirDetailPage })));
 const TerranovaDetailPage = lazy(() => import('./pages/TerranovaDetailPage').then((m) => ({ default: m.TerranovaDetailPage })));
 const VesselDetailPage = lazy(() => import('./pages/VesselDetailPage').then((m) => ({ default: m.VesselDetailPage })));
+const InteractiveBrochurePage = lazy(() => import('./pages/InteractiveBrochurePage').then((m) => ({ default: m.InteractiveBrochurePage })));
 
 const PageLoaderFallback = () => (
   <div className="min-h-[60vh] flex flex-col items-center justify-center p-8">
@@ -195,6 +198,8 @@ export function App() {
 
   // Dynamic SEO, GEO & AEO metadata per route
   const baseRoute = currentPath.split('?')[0];
+  const isBrochureRoute = baseRoute.startsWith('/brochure/');
+  const brochureSlug = isBrochureRoute ? baseRoute.replace(/^\/brochure\//, '').replace(/\/+$/, '') : '';
 
   // Redirect legacy /flota route to home
   useEffect(() => {
@@ -204,6 +209,38 @@ export function App() {
   }, [baseRoute]);
 
   const renderSEO = () => {
+    if (isBrochureRoute) {
+      const brochure = getBrochureBySlug(brochureSlug);
+      if (brochure) {
+        return (
+          <SEOHead
+            title={brochure.seo.title}
+            description={brochure.seo.description}
+            canonicalPath={brochure.seo.canonicalPath}
+            ogImage={brochure.seo.ogImage}
+            schema={{
+              '@type': 'TouristTrip',
+              name: brochure.seo.title,
+              description: brochure.seo.description,
+              image: brochure.seo.ogImage,
+              provider: {
+                '@type': 'TravelAgency',
+                name: 'Yates Chile',
+                url: 'https://yateschile.cl',
+              },
+            }}
+          />
+        );
+      }
+      return (
+        <SEOHead
+          title="Brochure Digital Interactivo"
+          description="Explora nuestras expediciones marítimas privadas en formato digital interactivo."
+          canonicalPath={baseRoute}
+        />
+      );
+    }
+
     switch (baseRoute) {
       case '/expediciones':
         return (
@@ -322,8 +359,8 @@ export function App() {
       {/* Headless Dynamic SEO, OpenGraph & GEO/AEO Schema */}
       {renderSEO()}
 
-      {/* Loading Screen on top of everything */}
-      {appLoading && (
+      {/* Loading Screen on top of everything (skipped on direct brochure links for instant open) */}
+      {appLoading && !isBrochureRoute && (
         <LoadingScreen 
           onComplete={() => setAppLoading(false)} 
           isReady={isInitialLoaded && (!showSplash || isVideoReady)}
@@ -333,18 +370,20 @@ export function App() {
       )}
 
       {/* 100vh Fullscreen Cinematic Video Splash Screen */}
-      {showSplash && (
+      {showSplash && !isBrochureRoute && (
         <WelcomeSplash 
           onEnterSite={handleEnterSite} 
           onVideoLoaded={() => setIsVideoReady(true)}
         />
       )}
 
-      {/* Main Website Experience (shown when splash is closed) */}
-      {!showSplash && (
+      {/* Main Website Experience (shown when splash is closed or on brochure route) */}
+      {(!showSplash || isBrochureRoute) && (
         <>
-          {/* Main Header Navigation (hidden in Admin) */}
-          {baseRoute !== '/admin' && <Header currentPath={baseRoute} onNavigate={navigate} />}
+          {/* Main Header Navigation (hidden in Admin & Immersive Interactive Brochures) */}
+          {baseRoute !== '/admin' && !isBrochureRoute && (
+            <Header currentPath={baseRoute} onNavigate={navigate} />
+          )}
 
           {/* Multi-Page View Container */}
           <main className="flex-1">
@@ -354,6 +393,9 @@ export function App() {
               {baseRoute === '/expediciones' && <ExpedicionesPage onNavigate={navigate} currentPath={currentPath} />}
               {baseRoute === '/contacto' && <ContactoPage />}
               {baseRoute === '/admin' && <AdminPage onNavigate={navigate} />}
+              {isBrochureRoute && (
+                <InteractiveBrochurePage slug={brochureSlug} onNavigate={navigate} />
+              )}
               {(baseRoute === '/velero-vegvisir' || baseRoute === '/flota/vegvisir') && (
                 <VegvisirDetailPage onNavigate={navigate} />
               )}
@@ -366,6 +408,7 @@ export function App() {
               {/* Dynamic slug route fallback like /velero-punta-sur */}
               {!['/', '/flota', '/lodge', '/expediciones', '/contacto', '/admin', '/welcome', '/intro'].includes(baseRoute) &&
                 !baseRoute.startsWith('/flota/') &&
+                !isBrochureRoute &&
                 baseRoute !== '/velero-vegvisir' &&
                 baseRoute !== '/yate-terranova' && (
                   <VesselDetailPage vesselIdOrSlug={baseRoute.replace(/^\//, '')} onNavigate={navigate} />
@@ -373,11 +416,11 @@ export function App() {
             </Suspense>
           </main>
 
-          {/* Footer (hidden in Admin) */}
-          {baseRoute !== '/admin' && <Footer onNavigate={navigate} />}
+          {/* Footer (hidden in Admin & Immersive Interactive Brochures) */}
+          {baseRoute !== '/admin' && !isBrochureRoute && <Footer onNavigate={navigate} />}
 
-          {/* Persistent Concierge WhatsApp Button (hidden in Admin) */}
-          {baseRoute !== '/admin' && <FloatingConcierge />}
+          {/* Persistent Concierge WhatsApp Button (hidden in Admin & Immersive Interactive Brochures) */}
+          {baseRoute !== '/admin' && !isBrochureRoute && <FloatingConcierge />}
         </>
       )}
 
