@@ -226,7 +226,7 @@ export function App() {
               provider: {
                 '@type': 'TravelAgency',
                 name: 'Yates Chile',
-                url: 'https://yateschile.cl',
+                url: 'https://yateschile.com',
               },
             }}
           />

@@ -70,7 +70,7 @@ export const InteractiveBrochureAdminCard: React.FC<InteractiveBrochureAdminCard
   const publicUrl =
     typeof window !== 'undefined'
       ? `${window.location.origin}${catalogItem.routePath}`
-      : `https://yateschile.cl${catalogItem.routePath}`;
+      : `https://yateschile.com${catalogItem.routePath}`;
 
   const handleCopyLink = async () => {
     try {
@@ -386,7 +386,7 @@ export const InteractiveBrochureAdminCard: React.FC<InteractiveBrochureAdminCard
             />
             <div className="p-3 bg-slate-50 border-t border-slate-100">
               <p className="text-[10px] uppercase tracking-wider text-slate-400 font-medium">
-                yateschile.cl{catalogItem.routePath}
+                yateschile.com{catalogItem.routePath}
               </p>
               <p className="text-xs font-bold text-slate-900 mt-0.5">{catalogItem.name} — Yates Chile</p>
               <p className="text-[11px] text-slate-500 mt-0.5 line-clamp-1">{catalogItem.subtitle}</p>

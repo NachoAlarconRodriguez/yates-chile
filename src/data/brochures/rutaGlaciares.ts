@@ -14,7 +14,7 @@ export const RUTA_GLACIARES_BROCHURE: BrochureData = {
     description:
       'Cinco días de navegación privada entre glaciares milenarios, fiordos australes y vida marina a bordo del Yate Terranova (Hatteras 65 LRC) desde Puerto Williams.',
     canonicalPath: '/brochure/ruta-de-los-glaciares',
-    ogImage: 'https://yateschile.cl/brochures/ruta-de-los-glaciares/og-cover.jpg',
+    ogImage: 'https://yateschile.com/brochures/ruta-de-los-glaciares/og-cover.jpg',
     ogImageAlt: 'Ruta de los Glaciares — Expedición privada en el Canal Beagle a bordo del Yate Terranova',
   },
   whatsappBaseMessage:
@@ -443,7 +443,7 @@ export const RUTA_GLACIARES_BROCHURE: BrochureData = {
       instagramHandle: '@vegvisir_sailing',
       instagramUrl: 'https://www.instagram.com/vegvisir_sailing',
       websiteDisplay: 'yateschile.com',
-      websiteUrl: 'https://yateschile.cl',
+      websiteUrl: 'https://yateschile.com',
       coordinates: "54° 56' S · 67° 37' W",
       regionFooter: 'PUERTO WILLIAMS · CANAL BEAGLE · PATAGONIA',
       media: {

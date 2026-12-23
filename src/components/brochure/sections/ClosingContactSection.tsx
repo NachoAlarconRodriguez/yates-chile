@@ -1,7 +1,8 @@
 import React from 'react';
 import { motion } from 'framer-motion';
-import { MessageCircle, Mail, Globe, Download, ArrowUp } from 'lucide-react';
+import { Mail, Globe, Download, ArrowUp } from 'lucide-react';
 import type { ClosingContactSectionData } from '../../../types/brochure';
+import { WhatsAppIcon } from '../EditorialPrimitives';
 
 const InstagramIcon: React.FC<{ className?: string }> = ({ className = 'w-3.5 h-3.5' }) => (
   <svg
@@ -151,7 +152,7 @@ export const ClosingContactSection: React.FC<ClosingContactSectionProps> = ({
                   rel="noopener noreferrer"
                   className="inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-[44px] rounded-full bg-white/10 hover:bg-[#c8a97e] text-white hover:text-[#0d1c2e] border border-white/15 hover:border-[#c8a97e] text-[11px] font-semibold tracking-[0.14em] uppercase transition cursor-pointer"
                 >
-                  <MessageCircle className="w-3.5 h-3.5" />
+                  <WhatsAppIcon className="w-4 h-4" />
                   <span>WhatsApp {person.name}</span>
                 </a>
               </div>

@@ -1,12 +1,13 @@
 import React from 'react';
 import { motion } from 'framer-motion';
-import { Users, Minus, Plus, MessageCircle } from 'lucide-react';
+import { Users, Minus, Plus } from 'lucide-react';
 import type { PricingConditionsSectionData } from '../../../types/brochure';
 import {
   EditorialHeadline,
   RichTextSegments,
   SectionEyebrow,
   SectionFooterBar,
+  WhatsAppIcon,
 } from '../EditorialPrimitives';
 
 interface PricingConditionsSectionProps {
@@ -173,7 +174,7 @@ export const PricingConditionsSection: React.FC<PricingConditionsSectionProps> =
                 onClick={onConsultWhatsapp}
                 className="mt-5 w-full min-h-[48px] px-5 py-3 rounded-full bg-[#c8a97e] hover:bg-[#d7bc94] text-[#0d1c2e] text-xs font-bold tracking-[0.16em] uppercase inline-flex items-center justify-center gap-2.5 transition shadow-lg cursor-pointer"
               >
-                <MessageCircle className="w-4 h-4" />
+                <WhatsAppIcon className="w-[17px] h-[17px]" />
                 <span>
                   Consultar disponibilidad ({guests} {guests === 1 ? 'persona' : 'personas'})
                 </span>

@@ -8,7 +8,7 @@ const ROOT_DIR = path.resolve(__dirname, '..');
 const DIST_DIR = path.join(ROOT_DIR, 'dist');
 const BASE_HTML_PATH = path.join(DIST_DIR, 'index.html');
 
-const SITE_URL = 'https://yateschile.cl';
+const SITE_URL = 'https://yateschile.com';
 
 const BROCHURE_OG_ENTRIES = [
   {
